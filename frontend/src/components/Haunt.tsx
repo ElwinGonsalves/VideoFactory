@@ -3,6 +3,8 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {Ghost as GhostIcon, WandSparkles} from 'lucide-react';
 import {useLocalFlag, useMedia, useReducedMotion, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
+import {flashAllowed} from '../lib/haunt-rules';
+import {Button} from './ui';
 
 /*
  * The haunting: authored moments, not wallpaper (DESIGN.md, "The Haunt Rule").
@@ -28,6 +30,15 @@ export function useHaunted() {
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+// one gate shared by every full-screen flash, so effects can't stack past 3 flashes a second
+let lastFlash = -Infinity;
+export const flash = () => {
+  const n = performance.now();
+  if (!flashAllowed(n, lastFlash)) return false;
+  lastFlash = n;
+  return true;
+};
 
 // ------------------------------------------------------------------ shapes
 export function BatShape({className}: {className?: string}) {
@@ -63,9 +74,11 @@ type Bat = {id: number; x: number; y: number; r: number; s: number; d: number; d
 function BatBurst() {
   const {motion: allowed} = useHaunted();
   const [bats, setBats] = useState<Bat[] | null>(null);
+  const [moon, setMoon] = useState(false);
   useEffect(() => {
     const on = (e: Event) => {
       if ((e as CustomEvent<Moment>).detail !== 'bats' || !allowed) return;
+      setMoon(flash());
       const far = Math.hypot(window.innerWidth, window.innerHeight) * 0.62;
       const n = window.innerWidth < 640 ? 16 : 28;
       setBats(
@@ -86,12 +99,12 @@ function BatBurst() {
         <motion.div key="bats" className="pointer-events-none fixed inset-0 z-[80] overflow-hidden" aria-hidden initial={{opacity: 1}} exit={{opacity: 0, transition: {duration: 0.3}}}>
           <motion.div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,transparent_0,rgb(5_8_6/0.55)_70%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 1, 0]}} transition={{duration: 3.2, times: [0, 0.1, 0.75, 1]}} />
           {/* the moon the bats burst out of */}
-          <motion.div
+          {moon ? <motion.div
             className="absolute top-1/2 left-1/2 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle_at_40%_38%,#fff7e0_0,#ffd88a_45%,#ffa64d_70%,transparent_72%)] shadow-[0_0_120px_40px_rgb(255_216_138/0.25)]"
             initial={{scale: 0.2, opacity: 0}}
             animate={{scale: [0.2, 1.05, 1, 1.6], opacity: [0, 1, 0.95, 0]}}
             transition={{duration: 3, times: [0, 0.12, 0.6, 1], ease: [0.16, 1, 0.3, 1]}}
-          />
+          /> : null}
           {bats.map((b) => (
             <motion.div
               key={b.id}
@@ -112,27 +125,27 @@ function BatBurst() {
 // ------------------------------------------------------------------ "It's alive!" (a render finished)
 function ItsAlive() {
   const {on, motion: allowed} = useHaunted();
-  const [shot, setShot] = useState(0);
+  const [shot, setShot] = useState<{t: number; lit: boolean} | null>(null);
   useEffect(() => {
     const fire = (e: Event) => {
-      if ((e as CustomEvent<Moment>).detail === 'alive' && on) setShot(Date.now());
+      if ((e as CustomEvent<Moment>).detail === 'alive' && on) setShot({t: Date.now(), lit: allowed && flash()});
     };
     window.addEventListener('vf:haunt', fire);
     return () => window.removeEventListener('vf:haunt', fire);
-  }, [on]);
+  }, [on, allowed]);
   useEffect(() => {
     if (!shot) return;
-    const t = window.setTimeout(() => setShot(0), 1900);
+    const t = window.setTimeout(() => setShot(null), 1900);
     return () => window.clearTimeout(t);
   }, [shot]);
   return (
     <AnimatePresence>
       {shot ? (
-        <motion.div key={shot} className="pointer-events-none fixed inset-0 z-[80] grid place-items-center overflow-hidden" aria-hidden exit={{opacity: 0, transition: {duration: 0.25}}}>
+        <motion.div key={shot.t} className="pointer-events-none fixed inset-0 z-[80] grid place-items-center overflow-hidden" aria-hidden exit={{opacity: 0, transition: {duration: 0.25}}}>
           {allowed ? (
             <>
               {/* one soft flash (never strobing), strongest at the top where the bolt lands */}
-              <motion.div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(194_173_255/0.32),rgb(142_240_166/0.08)_45%,transparent_75%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.6, times: [0, 0.12, 1]}} />
+              {shot.lit ? <motion.div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(194_173_255/0.32),rgb(142_240_166/0.08)_45%,transparent_75%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.6, times: [0, 0.12, 1]}} /> : null}
               <svg viewBox="0 0 400 300" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[55dvh] w-full">
                 <motion.polyline points="250,0 214,70 238,78 188,160 214,166 160,262" fill="none" stroke="#e9ffe9" strokeWidth="3" strokeLinejoin="round" initial={{pathLength: 0, opacity: 1}} animate={{pathLength: 1, opacity: [1, 1, 0]}} transition={{duration: 0.7, times: [0, 0.4, 1]}} style={{filter: 'drop-shadow(0 0 6px #8ef0a6) drop-shadow(0 0 18px #c2adff)'}} />
               </svg>
@@ -402,8 +415,13 @@ function ScrollGhosts() {
   const companions = wand ? orbits : orbits.slice(0, Math.max(0, haunt.count - 1));
   const ghostBtn = 'pointer-events-auto rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ghost';
   return (
-    <div className={cx('fixed inset-0 z-[70]', wand ? 'pointer-events-auto bg-lab-950/35 backdrop-blur-[1px]' : 'pointer-events-none')} aria-hidden={!wand} onClick={wand ? () => undefined : undefined}>
-      {wand ? <p className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 rounded-md bg-lab-900/90 px-3 py-1.5 text-sm text-ghost shadow-[var(--shadow-lift)]">Click each ghost to banish it · {3 - gone.length} left · Esc to stop</p> : null}
+    <div className={cx('pointer-events-none fixed inset-0 z-[70]', wand && 'bg-lab-950/20')} aria-hidden={!wand}>
+      {wand ? (
+        <div className="pointer-events-auto absolute top-20 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-md bg-lab-900/90 py-1 pr-1 pl-3 text-sm text-ghost shadow-[var(--shadow-lift)]">
+          <p>Click each ghost to banish it · {3 - gone.length} left · Esc to stop</p>
+          <Button size="sm" variant="ghost" onClick={() => setWand(false)}>Put the wand away</Button>
+        </div>
+      ) : null}
       <AnimatePresence>
         {visible && !gone.includes(0) ? (
           <motion.button
@@ -463,17 +481,17 @@ function PageBolt() {
   const {motion: allowed} = useHaunted();
   const route = useRoute();
   const first = useRef(true);
-  const [shot, setShot] = useState(0);
+  const [shot, setShot] = useState<{t: number; lit: boolean} | null>(null);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (allowed) setShot(Date.now());
+    if (allowed) setShot({t: Date.now(), lit: flash()});
   }, [route.page, allowed]);
   useEffect(() => {
     if (!shot) return;
-    const t = window.setTimeout(() => setShot(0), 650);
+    const t = window.setTimeout(() => setShot(null), 650);
     return () => window.clearTimeout(t);
   }, [shot]);
   // a fresh jagged path each strike, from the header down into the page
@@ -489,16 +507,16 @@ function PageBolt() {
   return (
     <AnimatePresence>
       {shot ? (
-        <motion.div key={shot} className="pointer-events-none fixed inset-x-0 top-16 bottom-0 z-[60] md:left-[var(--vf-sb,0px)]" aria-hidden exit={{opacity: 0, transition: {duration: 0.15}}}>
-          <motion.div className="absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_0%,rgb(194_173_255/0.22),rgb(142_240_166/0.06)_55%,transparent_80%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0.3, 0.8, 0]}} transition={{duration: 0.5, times: [0, 0.12, 0.3, 0.42, 1]}} />
-          {/* the bolt is revealed top-down (clip), then flickers out; a wide soft stroke is its glow */}
+        <motion.div key={shot.t} className="pointer-events-none fixed inset-x-0 top-16 bottom-0 z-[60] md:left-[var(--vf-sb,0px)]" aria-hidden exit={{opacity: 0, transition: {duration: 0.15}}}>
+          {shot.lit ? <motion.div className="absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_0%,rgb(194_173_255/0.22),rgb(142_240_166/0.06)_55%,transparent_80%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.5, times: [0, 0.2, 1]}} /> : null}
+          {/* the bolt is revealed top-down (clip), then fades out once; a wide soft stroke is its glow */}
           <motion.svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
             className="absolute inset-x-0 top-0 h-[46%] w-full"
             initial={{clipPath: 'inset(0 0 100% 0)', opacity: 1}}
-            animate={{clipPath: 'inset(0 0 0% 0)', opacity: [1, 1, 0.4, 1, 0]}}
-            transition={{clipPath: {duration: 0.16, ease: 'easeIn'}, opacity: {duration: 0.5, times: [0, 0.4, 0.55, 0.68, 1]}}}
+            animate={{clipPath: 'inset(0 0 0% 0)', opacity: [1, 1, 0]}}
+            transition={{clipPath: {duration: 0.16, ease: 'easeIn'}, opacity: {duration: 0.5, times: [0, 0.5, 1]}}}
           >
             <polyline points={d} fill="none" stroke="#8ef0a6" strokeOpacity="0.35" strokeWidth="10" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
             <polyline points={d} fill="none" stroke="#c2adff" strokeOpacity="0.7" strokeWidth="4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
