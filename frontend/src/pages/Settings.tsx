@@ -344,7 +344,7 @@ function SystemSection() {
       </div>
       <p className="mt-3 text-[0.8125rem] text-fog">Results open in Studio Activity. Keep this project outside OneDrive for reliable renders (see docs/DEBUGGING.md).</p>
       <div className="mt-5 border-t border-lab-700 pt-4">
-        <Switch label="Haunted effects" hint={fx.reduce ? 'Your system asks for reduced motion, so bats, ghosts and lightning stay still.' : 'Bats, click ghosts, the scroll ghost, candle light, fog and the "It\'s alive!" strike.'} checked={fx.on} onChange={fx.setOn} />
+        <Switch label="Haunted effects" hint={fx.reduce ? 'Your system asks for reduced motion, so bats, ghosts and lightning stay still.' : 'Bat flights, hovering and scroll ghosts, cobwebs, click sparks, candle light, fog, lightning and the "It\'s alive!" strike.'} checked={fx.on} onChange={fx.setOn} />
         {fx.motion ? (
           <>
             <div className="mt-4 max-w-xl">

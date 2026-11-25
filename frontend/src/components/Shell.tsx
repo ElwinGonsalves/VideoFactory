@@ -4,7 +4,7 @@ import {href, useLocalFlag, useMedia, useRoute, type Page} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
 import {StudioPill} from './Activity';
 import {EnginesBadge} from './Engines';
-import {ExorciseButton} from './Haunt';
+import {Cobweb, ExorciseButton} from './Haunt';
 import {Overlay} from './Overlay';
 import {Button, cx} from './ui';
 
@@ -74,6 +74,7 @@ function Sidebar({collapsed, onToggle, canToggle}: {collapsed: boolean; onToggle
   const {setOnboardingOpen} = useStudio();
   return (
     <aside className={cx('sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-lab-700 bg-lab-900 md:flex', collapsed ? 'w-16 px-2' : 'w-60 px-3')} aria-label="Primary">
+      <Cobweb className="pointer-events-none absolute top-0 right-0 -z-10 size-14 text-lab-500" />
       <div className={cx('flex h-16 items-center', collapsed ? 'justify-center' : 'px-1')}>
         <Logo small={collapsed} />
       </div>
@@ -196,6 +197,7 @@ export function Shell({title, page, children}: {title: string; page: Page; child
       <Sidebar collapsed={collapsed} canToggle={!tablet} onToggle={() => setUserCollapsed(!userCollapsed)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-lab-700 bg-lab-950/90 px-4 backdrop-blur [padding-top:env(safe-area-inset-top)] sm:px-6">
+          <Cobweb className="pointer-events-none absolute top-0 right-0 -z-10 size-14 text-lab-500" />
           <span className="md:hidden"><Logo small /></span>
           <Emblem page={page} />
           <h1 className="min-w-0 flex-1 font-display text-2xl leading-none tracking-wide text-bone sm:text-3xl">

@@ -122,6 +122,56 @@ function BatBurst() {
   );
 }
 
+// ------------------------------------------------------------------ bat flights (ambient, across the top third)
+type Flight = {t: number; ltr: boolean; bats: {id: number; y: number; wob: number; delay: number; d: number; s: number}[]};
+function BatFlight() {
+  const {motion: allowed} = useHaunted();
+  const [flight, setFlight] = useState<Flight | null>(null);
+  useEffect(() => {
+    if (!allowed) return;
+    let t = 0;
+    let end = 0;
+    const tick = () => {
+      if (!document.hidden) {
+        const n = 3 + Math.floor(Math.random() * 3);
+        const top = rand(0.06, 0.26) * window.innerHeight;
+        const f: Flight = {
+          t: Date.now(),
+          ltr: Math.random() > 0.5,
+          bats: Array.from({length: n}, (_, i) => ({id: i, y: top + rand(-30, 30), wob: rand(10, 24), delay: i * rand(0.15, 0.4), d: rand(4, 6), s: rand(0.7, 1.1)})),
+        };
+        setFlight(f);
+        window.clearTimeout(end);
+        end = window.setTimeout(() => setFlight(null), 7500);
+      }
+      t = window.setTimeout(tick, rand(50_000, 90_000));
+    };
+    t = window.setTimeout(tick, 15_000);
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(end);
+      setFlight(null);
+    };
+  }, [allowed]);
+  if (!allowed || !flight) return null;
+  const w = window.innerWidth;
+  return (
+    <div key={flight.t} className="pointer-events-none fixed inset-0 z-[65] overflow-hidden" aria-hidden>
+      {flight.bats.map((b) => (
+        <motion.div
+          key={b.id}
+          className="absolute top-0 left-0"
+          initial={{x: flight.ltr ? -80 : w + 20, y: b.y, scale: b.s}}
+          animate={{x: flight.ltr ? w + 20 : -80, y: [b.y, b.y - b.wob, b.y + b.wob, b.y - b.wob / 2, b.y]}}
+          transition={{duration: b.d, delay: b.delay, ease: 'linear', y: {duration: b.d, delay: b.delay, ease: 'easeInOut'}}}
+        >
+          <BatShape className="bat h-5 w-10" />
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
 // ------------------------------------------------------------------ "It's alive!" (a render finished)
 function ItsAlive() {
   const {on, motion: allowed} = useHaunted();
@@ -284,6 +334,8 @@ const FREQ: Record<GhostFreq, {chance: number; cooldown: [number, number]; minSc
   always: {chance: 1, cooldown: [0, 0], minScroll: 120},
   off: {chance: 0, cooldown: [0, 0], minScroll: Infinity},
 };
+/** How long between hovering ghosts when nobody is scrolling (ms range). */
+const HOVER: Record<GhostFreq, [number, number] | null> = {rare: [90_000, 150_000], sometimes: [40_000, 70_000], always: [20_000, 35_000], off: null};
 export function useGhostFreq(): [GhostFreq, (v: GhostFreq) => void] {
   const read = () => {
     const v = (typeof localStorage !== 'undefined' && localStorage.getItem(FREQ_KEY)) || 'rare';
@@ -339,7 +391,7 @@ function ScrollGhosts() {
   const [gone, setGone] = useState<number[]>([]); // ghosts banished in this exorcism
   const [puffs, setPuffs] = useState<{id: number; x: number; y: number}[]>([]);
   const [freq] = useGhostFreq();
-  const [haunt, setHaunt] = useState<Haunting>(() => newHaunting());
+  const [visit, setVisit] = useState<Haunting>(() => newHaunting());
   useEffect(() => {
     if (!allowed || exorcised || freq === 'off') return;
     const f = FREQ[freq];
@@ -362,7 +414,7 @@ function ScrollGhosts() {
       if (decided === null && travelled >= f.minScroll) {
         decided = Date.now() >= quietUntil && Math.random() < f.chance;
         if (decided) {
-          setHaunt(newHaunting());
+          setVisit(newHaunting());
           setOrbits(newOrbits());
           quietUntil = Date.now() + rand(f.cooldown[0], f.cooldown[1]);
         }
@@ -378,15 +430,42 @@ function ScrollGhosts() {
       window.clearTimeout(hide);
     };
   }, [allowed, exorcised, freq]);
+  // between scrolls, a lone ghost sometimes hovers somewhere along its diagonal for a few seconds
+  const [hovering, setHovering] = useState(false);
+  const busy = useRef(false);
+  useEffect(() => {
+    busy.current = wand || s.show;
+  }, [wand, s.show]);
+  useEffect(() => {
+    const range = HOVER[freq];
+    if (!allowed || exorcised || !range) return;
+    let t = 0;
+    let off = 0;
+    const tick = () => {
+      if (!document.hidden && !busy.current) {
+        setVisit({...newHaunting(), count: 1});
+        setS((o) => ({...o, p: rand(0.1, 0.9)}));
+        setHovering(true);
+        off = window.setTimeout(() => setHovering(false), 8000);
+      }
+      t = window.setTimeout(tick, rand(range[0], range[1]));
+    };
+    t = window.setTimeout(tick, rand(range[0], range[1]));
+    return () => {
+      window.clearTimeout(t);
+      window.clearTimeout(off);
+      setHovering(false);
+    };
+  }, [allowed, exorcised, freq]);
   useEffect(() => {
     if (wand) {
       setGone([]);
       setOrbits(newOrbits());
-      setHaunt(newHaunting(true));
+      setVisit(newHaunting(true));
     }
   }, [wand]);
   if (!allowed || exorcised) return null;
-  const visible = wand || s.show;
+  const visible = wand || s.show || hovering;
   const banish = (i: number, e: React.MouseEvent) => {
     if (!wand) return;
     const id = Date.now() + i;
@@ -404,15 +483,15 @@ function ScrollGhosts() {
   };
   // lead ghost: crosses the page area along this haunting's diagonal (centre of the page while exorcising)
   const p = wand ? 0.45 : s.p;
-  const fromLeft = haunt.path === 'tl-br' || haunt.path === 'bl-tr';
-  const fromTop = haunt.path === 'tl-br' || haunt.path === 'tr-bl';
+  const fromLeft = visit.path === 'tl-br' || visit.path === 'bl-tr';
+  const fromTop = visit.path === 'tl-br' || visit.path === 'tr-bl';
   const px = fromLeft ? p : 1 - p;
   const py = fromTop ? p : 1 - p;
   const lead = {
     left: `calc(var(--vf-sb, 0px) + 24px + ${px} * (100vw - var(--vf-sb, 0px) - 120px))`,
     top: `calc(84px + ${py} * (100dvh - 84px - 170px))`,
   };
-  const companions = wand ? orbits : orbits.slice(0, Math.max(0, haunt.count - 1));
+  const companions = wand ? orbits : orbits.slice(0, Math.max(0, visit.count - 1));
   const ghostBtn = 'pointer-events-auto rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ghost';
   return (
     <div className={cx('pointer-events-none fixed inset-0 z-[70]', wand && 'bg-lab-950/20')} aria-hidden={!wand}>
@@ -433,7 +512,7 @@ function ScrollGhosts() {
             className={cx('absolute', wand ? ghostBtn : 'pointer-events-none')}
             style={lead}
             initial={{opacity: 0, scale: 0.6}}
-            animate={{opacity: wand ? 0.95 : haunt.opacity, scale: wand ? 1 : haunt.size, rotate: wand ? 0 : (fromLeft ? 1 : -1) * haunt.sway}}
+            animate={{opacity: wand ? 0.95 : visit.opacity, scale: wand ? 1 : visit.size, rotate: wand ? 0 : (fromLeft ? 1 : -1) * visit.sway}}
             exit={{opacity: 0, scale: gone.includes(0) ? 1.8 : 0.85, transition: {duration: 0.35}}}
             transition={{type: 'spring', stiffness: 160, damping: 22, opacity: {duration: 0.2}}}
           >
@@ -443,7 +522,7 @@ function ScrollGhosts() {
         {visible
           ? companions.map((o, k) =>
               gone.includes(k + 1) ? null : (
-                <motion.div key={`orbit-${k}`} className="absolute" style={{left: o.cx, top: o.cy, width: 0, height: 0}} initial={{opacity: 0}} animate={{opacity: wand ? 1 : haunt.opacity}} exit={{opacity: 0, transition: {duration: 0.35}}}>
+                <motion.div key={`orbit-${k}`} className="absolute" style={{left: o.cx, top: o.cy, width: 0, height: 0}} initial={{opacity: 0}} animate={{opacity: wand ? 1 : visit.opacity}} exit={{opacity: 0, transition: {duration: 0.35}}}>
                   <motion.div className="absolute" style={{width: 0, height: 0}} initial={{rotate: o.phase}} animate={{rotate: o.phase + 360 * o.dir}} transition={{duration: o.dur, ease: 'linear', repeat: Infinity}}>
                     <motion.button
                       type="button"
@@ -558,6 +637,56 @@ function Atmosphere() {
     </div>
   );
 }
+// ------------------------------------------------------------------ cobwebs (static, top-right corners)
+/** A corner web anchored at the top-right of its positioned parent. */
+export function Cobweb({className}: {className?: string}) {
+  const {on} = useHaunted();
+  if (!on) return null;
+  // threads radiate from the corner (64,0); arcs sag toward it between threads
+  const ends: [number, number][] = [[0, 0], [8, 26], [26, 48], [48, 62], [64, 64]];
+  const ring = (k: number) =>
+    ends
+      .map(([x, y], i) => {
+        const px = 64 + (x - 64) * k;
+        const py = y * k;
+        if (i === 0) return `M${px} ${py}`;
+        const [x0, y0] = ends[i - 1];
+        const mx = 64 + ((x0 + x) / 2 - 64) * k * 0.82;
+        const my = ((y0 + y) / 2) * k * 0.82;
+        return `Q${mx.toFixed(1)} ${my.toFixed(1)} ${px.toFixed(1)} ${py.toFixed(1)}`;
+      })
+      .join(' ');
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden focusable="false" fill="none" stroke="currentColor" strokeWidth="1.1">
+      {ends.map(([x, y]) => <line key={`${x}-${y}`} x1="64" y1="0" x2={x} y2={y} />)}
+      {[0.3, 0.55, 0.8].map((k) => <path key={k} d={ring(k)} />)}
+    </svg>
+  );
+}
+
+// ------------------------------------------------------------------ haunted tab title while the tab is hidden
+function TabTitle() {
+  const {on} = useHaunted();
+  useEffect(() => {
+    if (!on) return;
+    let saved: string | null = null;
+    const swap = () => {
+      if (document.hidden) {
+        saved = document.title;
+        document.title = 'Come back… the lab misses you';
+      } else if (saved !== null) {
+        document.title = saved;
+        saved = null;
+      }
+    };
+    document.addEventListener('visibilitychange', swap);
+    return () => {
+      document.removeEventListener('visibilitychange', swap);
+      if (saved !== null) document.title = saved;
+    };
+  }, [on]);
+  return null;
+}
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /** Mount once, at the app root. */
@@ -565,6 +694,8 @@ export function Haunt() {
   return (
     <>
       <Atmosphere />
+      <TabTitle />
+      <BatFlight />
       <ScrollGhosts />
       <ClickZaps />
       <PageBolt />
