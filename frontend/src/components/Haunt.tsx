@@ -3,7 +3,7 @@ import {useEffect, useId, useMemo, useRef, useState} from 'react';
 import {Ghost as GhostIcon, Mic, WandSparkles} from 'lucide-react';
 import {useLocalFlag, useMedia, useReducedMotion, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
-import {flashAllowed, matchesSpell, rank, SPELLS} from '../lib/haunt-rules';
+import {flashAllowed, matchesSpell, rank, SCARE, scareAllowed, SPELLS} from '../lib/haunt-rules';
 import {Button, Field, Input} from './ui';
 
 /*
@@ -15,18 +15,20 @@ import {Button, Field, Input} from './ui';
  *     diagonal, sometimes with company; they fade when scrolling stops. Frequency: Apothecary > System.
  *   - Page bolt: a lightning strike into the page when you switch sections.
  *   - Candle light follows the pointer across the lab floor; fog drifts along the bottom.
+ *   - Jump scares: rare (see SCARE in haunt-rules.ts), under 1 s, silent, never while typing; own off switch.
  * Everything is pointer-events:none, aria-hidden, off under prefers-reduced-motion (except the
  * "It's alive!" words, which fade without movement), and off when Settings > System > Haunted effects is off.
  */
 
-type Moment = 'bats' | 'alive';
+type Moment = 'bats' | 'alive' | 'scare' | 'scare-now';
 export const haunt = (m: Moment) => window.dispatchEvent(new CustomEvent('vf:haunt', {detail: m}));
 
 /** Effects are on unless the user chose a calm lab. */
 export function useHaunted() {
   const [calm, setCalm] = useLocalFlag('vf-calm');
+  const [noScares, setNoScares] = useLocalFlag('vf-no-scares');
   const reduce = useReducedMotion();
-  return {on: !calm, setOn: (v: boolean) => setCalm(!v), motion: !calm && !reduce, reduce};
+  return {on: !calm, setOn: (v: boolean) => setCalm(!v), motion: !calm && !reduce, reduce, scares: !calm && !reduce && !noScares, setScares: (v: boolean) => setNoScares(!v)};
 }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -579,6 +581,7 @@ function ScrollGhosts() {
       setWand(false);
       setExorcised(true);
       toast('The lab is purified. Summon the ghosts back with the ghost button.', 'ok');
+      haunt('scare');
     }, 650);
   const banish = (i: number, e: React.MouseEvent) => {
     if (!wand || gone.includes(i)) return;
@@ -805,6 +808,106 @@ function TabTitle() {
   }, [on]);
   return null;
 }
+// ------------------------------------------------------------------ jump scares (rare; own off switch in Settings > System)
+type Scare = {id: number; kind: 'lunge' | 'swarm'; dark: boolean; ltr: boolean; bats: {y: number; dy: number; delay: number; s: number}[]};
+const SCARES_KEY = 'vf-scares'; // per session
+const scareCount = () => parseInt(sessionStorage.getItem(SCARES_KEY) ?? '0', 10) || 0;
+const scareBusy = () =>
+  document.hidden ||
+  Boolean(document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) ||
+  Boolean(document.querySelector('[role="dialog"], [aria-modal="true"]'));
+function JumpScare() {
+  const {scares} = useHaunted();
+  const {toast} = useStudio();
+  const route = useRoute();
+  const [scare, setScare] = useState<Scare | null>(null);
+  const loadedAt = useRef(performance.now());
+  const last = useRef(-Infinity);
+  const hiddenAt = useRef(0);
+  const first = useRef(true);
+  useEffect(() => {
+    const fire = (force: boolean) => {
+      if (!scares) return;
+      const now = performance.now();
+      if (!force && (scareBusy() || !scareAllowed({now, loadedAt: loadedAt.current, last: last.current, count: scareCount()}))) return;
+      last.current = now;
+      sessionStorage.setItem(SCARES_KEY, String(scareCount() + 1));
+      const h = window.innerHeight;
+      setScare({
+        id: Date.now(),
+        kind: Math.random() < 0.5 ? 'lunge' : 'swarm',
+        dark: flash(),
+        ltr: Math.random() > 0.5,
+        bats: Array.from({length: 30}, () => ({y: rand(0.05, 0.9) * h, dy: rand(-60, 60), delay: rand(0, 0.15), s: rand(0.8, 1.8)})),
+      });
+      if (!localStorage.getItem('vf-scared-once')) {
+        localStorage.setItem('vf-scared-once', '1');
+        toast('Boo! Jump scares can be switched off in The Apothecary > System.', 'info');
+      }
+    };
+    let back = 0;
+    const onHaunt = (e: Event) => {
+      const m = (e as CustomEvent<Moment>).detail;
+      if (m === 'scare' || m === 'scare-now') fire(m === 'scare-now');
+    };
+    const onVisible = () => {
+      if (document.hidden) hiddenAt.current = performance.now();
+      else if (hiddenAt.current && performance.now() - hiddenAt.current >= SCARE.awayMs) back = window.setTimeout(() => fire(false), 600);
+    };
+    window.addEventListener('vf:haunt', onHaunt);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.removeEventListener('vf:haunt', onHaunt);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearTimeout(back);
+    };
+  }, [scares, toast]);
+  // now and then, a room switch
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (Math.random() < SCARE.roomChance) haunt('scare');
+  }, [route.page]);
+  useEffect(() => {
+    if (!scare) return;
+    const t = window.setTimeout(() => setScare(null), 900);
+    return () => window.clearTimeout(t);
+  }, [scare]);
+  if (!scare) return null;
+  const w = window.innerWidth;
+  // bone, ghost and black only: no red, no strobe, no sound
+  return (
+    <div key={scare.id} data-scare={scare.kind} className="pointer-events-none fixed inset-0 z-[85] grid place-items-center overflow-hidden" aria-hidden>
+      {scare.dark ? <motion.div className="absolute inset-0 bg-[radial-gradient(circle,rgb(5_8_6/0.8)_30%,transparent_85%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.9, times: [0, 0.2, 1]}} /> : null}
+      {scare.kind === 'lunge' ? (
+        <motion.div
+          className="relative grid place-items-center"
+          initial={{scale: 0.2, opacity: 0}}
+          animate={{scale: 2.8, opacity: [0, 1, 1, 0]}}
+          transition={{duration: 0.9, ease: [0.55, 0, 0.8, 0.2], opacity: {duration: 0.9, times: [0, 0.12, 0.8, 1]}}}
+        >
+          <GhostShape className="ghost h-48 w-40" />
+          <p className="absolute top-[38%] font-display text-5xl leading-none text-bone [text-shadow:0_2px_12px_rgb(5_8_6/0.9)]">BOO!</p>
+        </motion.div>
+      ) : (
+        scare.bats.map((b, i) => (
+          <motion.div
+            key={i}
+            className="absolute top-0 left-0"
+            initial={{x: scare.ltr ? -90 : w + 20, y: b.y, scale: b.s}}
+            animate={{x: scare.ltr ? w + 20 : -90, y: b.y + b.dy}}
+            transition={{duration: 0.8 - b.delay, delay: b.delay, ease: 'easeIn'}}
+          >
+            <BatShape className="bat h-8 w-16" />
+          </motion.div>
+        ))
+      )}
+    </div>
+  );
+}
+
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
 /** Mount once, at the app root. */
@@ -819,6 +922,7 @@ export function Haunt() {
       <PageBolt />
       <BatBurst />
       <ItsAlive />
+      <JumpScare />
     </>
   );
 }

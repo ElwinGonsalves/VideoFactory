@@ -1,6 +1,6 @@
 // Run from frontend/: node --experimental-strip-types scripts/haunt-rules.check.ts
 import assert from 'node:assert/strict';
-import {flashAllowed, matchesSpell, rank, SPELLS} from '../src/lib/haunt-rules.ts';
+import {flashAllowed, matchesSpell, rank, SCARE, scareAllowed, SPELLS} from '../src/lib/haunt-rules.ts';
 
 assert.equal(flashAllowed(399, 0), false);
 assert.equal(flashAllowed(400, 0), true);
@@ -25,5 +25,13 @@ for (const s of SPELLS) assert.equal(matchesSpell(s, s), true, s);
 assert.equal(rank(0), 'Apprentice Exorcist');
 assert.equal(rank(5), 'Ghost Hunter');
 assert.equal(rank(20), 'Grand Exorcist');
+
+const s = (now: number, last = -Infinity, count = 0) => scareAllowed({now, loadedAt: 0, last, count});
+assert.equal(s(44_000), false);
+assert.equal(s(46_000), true);
+assert.equal(s(46_000, -Infinity, 3), false);
+assert.equal(s(1_000_000, 1_000_000 - 179_000, 1), false);
+assert.equal(s(1_000_000, 1_000_000 - 180_000, 1), true);
+assert.equal(SCARE.perSession, 3);
 
 console.log('haunt-rules ok');

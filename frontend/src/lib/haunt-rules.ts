@@ -12,3 +12,9 @@ export function matchesSpell(spell: string, heard: string) {
   return words.length > 0 && words.every((w) => h.includes(w));
 }
 export const rank = (n: number) => (n >= 20 ? 'Grand Exorcist' : n >= 5 ? 'Ghost Hunter' : 'Apprentice Exorcist');
+
+// Jump scares: rare by design. None in the first 45 s, 3 min apart, at most 3 a session.
+export const SCARE = {warmupMs: 45_000, cooldownMs: 180_000, perSession: 3, awayMs: 180_000, roomChance: 1 / 8};
+export function scareAllowed({now, loadedAt, last, count}: {now: number; loadedAt: number; last: number; count: number}) {
+  return now - loadedAt >= SCARE.warmupMs && now - last >= SCARE.cooldownMs && count < SCARE.perSession;
+}

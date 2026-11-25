@@ -1,4 +1,4 @@
-import {Bell, Brain, CircleQuestionMark, ExternalLink, Film, Ghost, KeyRound, LineChart, LogIn, Radio, Save, ShieldCheck, Stethoscope, TestTube, Upload, Users, Zap} from 'lucide-react';
+import {Bell, Brain, CircleQuestionMark, ExternalLink, Film, Ghost, KeyRound, LineChart, LogIn, Radio, Save, ShieldCheck, Skull, Stethoscope, TestTube, Upload, Users, Zap} from 'lucide-react';
 import {useEffect, useId, useState, type ReactNode} from 'react';
 import {Badge, Button, Check, Field, Input, LinkButton, Notice, Panel, Segmented, Select, Skeleton, Switch, cx} from '../components/ui';
 import {haunt, useGhostFreq, useHaunted} from '../components/Haunt';
@@ -345,6 +345,13 @@ function SystemSection() {
       <p className="mt-3 text-[0.8125rem] text-fog">Results open in Studio Activity. Keep this project outside OneDrive for reliable renders (see docs/DEBUGGING.md).</p>
       <div className="mt-5 border-t border-lab-700 pt-4">
         <Switch label="Haunted effects" hint={fx.reduce ? 'Your system asks for reduced motion, so bats, ghosts and lightning stay still.' : 'Bat flights, hovering and scroll ghosts, cobwebs, click sparks, candle light, fog, lightning and the "It\'s alive!" strike.'} checked={fx.on} onChange={fx.setOn} />
+        <Switch
+          label="Jump scares"
+          hint={fx.motion ? 'Rare and short: coming back to the tab, now and then on a room switch, and the last ghost of an exorcism. Never while you type or a dialog is open.' : 'Off while Haunted effects are off or your system asks for reduced motion.'}
+          checked={fx.scares}
+          onChange={fx.setScares}
+          disabled={!fx.motion}
+        />
         {fx.motion ? (
           <>
             <div className="mt-4 max-w-xl">
@@ -364,6 +371,7 @@ function SystemSection() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="ghost" icon={Ghost} onClick={() => haunt('bats')}>Release the bats</Button>
               <Button size="sm" variant="ghost" icon={Zap} onClick={() => haunt('alive')}>Strike lightning</Button>
+              <Button size="sm" variant="ghost" icon={Skull} onClick={() => haunt('scare-now')} disabled={!fx.scares}>Scare me</Button>
             </div>
           </>
         ) : null}
