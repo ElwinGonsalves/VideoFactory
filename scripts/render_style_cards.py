@@ -1,6 +1,7 @@
 """Render the Style Picker card images with the real Remotion compositions (no stock art, no mockups).
 
-    python scripts/render_style_cards.py
+    python scripts/render_style_cards.py          # Remotion cards
+    python scripts/render_style_cards.py --lemo   # lemo_<id>.webp, one still per Lemo-Opuscar look
 
 Writes frontend/public/styles/<family>.webp (portrait 270x480, long_form 480x270). Each image is one
 frame of the actual composition for that style, so the picker shows what the engine really draws.
@@ -59,8 +60,37 @@ def props_for(aspect: str, visual: dict, variant: str | None = None) -> dict:
     }
 
 
+LEMO_SAMPLE = {"title": "How rain forms", "scenes": [{"narration": "Warm air rises, cools, and its vapour turns into clouds.",
+                                                    "visual": {"type": "headline", "heading": "How rain forms"}}]}  # fmt: skip
+
+
+def lemo_cards() -> int:
+    """One still per Lemo-Opuscar look (our page, rendered by its MIT renderer) -> lemo_<id>.webp."""
+    from engines import lemo_opuscar_engine as lemo
+    from pipeline.router import ROUTES
+
+    work = Path(tempfile.mkdtemp(prefix="vf-lemo-cards-"))
+    try:
+        for style, route in ROUTES.items():
+            if route.engine != "lemo_opuscar":
+                continue
+            look = lemo.look_id(route.theme or style)
+            film = lemo.build_film(LEMO_SAMPLE, {"total_duration_sec": 4, "scenes": [{"start": 0, "end": 4}]}, [], look, 7, 1080, 1920)
+            page = lemo._page(work / look, film)
+            [still] = lemo.stills(page, [2.5], work / look / "out")
+            dest = OUT / f"{style}.webp"
+            run([which("ffmpeg"), "-y", "-v", "error", "-i", str(still), "-vf", "scale=270:480:flags=lanczos",
+                 "-quality", "82", str(dest)])  # fmt: skip
+            print(f"{dest.relative_to(ROOT)} ({dest.stat().st_size // 1024} KB)")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return 0
+
+
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--lemo" in sys.argv[1:]:
+        return lemo_cards()
     work = Path(tempfile.mkdtemp(prefix="vf-style-"))
     try:
         jobs = []
