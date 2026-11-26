@@ -139,18 +139,20 @@ def engines(force: bool = False) -> list[dict[str, Any]]:
     sau = ROOT / "publisher" / "social-auto-upload" / ".venv"
     pw_dir = Path.home() / "AppData" / "Local" / "ms-playwright"
     chromium = any(pw_dir.glob("chromium*")) if pw_dir.exists() else False
+    # Names the checkout so "5/8" from a worktree without bootstrap.py is obvious.
+    where = f" (checkout: {ROOT.parent.name}/{ROOT.name})"
     data = [
-        _engine("remotion", "Remotion", "Skeleton", "Renders every frame", bool(remotion_v), f"v{remotion_v}" if remotion_v else "run npm install in studio/", True),
+        _engine("remotion", "Remotion", "Skeleton", "Renders every frame", bool(remotion_v), f"v{remotion_v}" if remotion_v else "run npm install in studio/" + where, True),
         _engine("ffmpeg", "FFmpeg", "Heart", "Mixes, ducks and encodes H.264/AAC", bool(ffmpeg), "on PATH" if ffmpeg else "not on PATH", True),
         _engine("whisper", "faster-whisper", "Ears", "Word-level captions", bool(whisper_v), f"v{whisper_v}" if whisper_v else "pip install faster-whisper", True),
         _engine("tts", "Edge-TTS / Kokoro", "Voice box", "Narration", bool(edge_v or kokoro_v),
                 " + ".join(x for x in (f"Edge-TTS {edge_v}" if edge_v else "", f"Kokoro {kokoro_v}" if kokoro_v else "") if x) or "pip install edge-tts", True),
-        _engine("explainroo", "Explainroo", "Left hand", "Whiteboard engine", explainroo.exists(), "cloned" if explainroo.exists() else "python scripts/bootstrap.py --engines", False),
+        _engine("explainroo", "Explainroo", "Left hand", "Whiteboard engine", explainroo.exists(), "cloned" if explainroo.exists() else "python scripts/bootstrap.py --engines" + where, False),
         _engine("manim", "Manim", "Right hand", "Math & algorithm scenes", bool(manim_v), f"v{manim_v}" if manim_v else "optional: pip install manim", False),
         _engine("watchvideo", "WatchVideo", "Eyes", "Reads reference videos (Style DNA)", bool(watch) and scenedetect,
                 "skill + PySceneDetect" if watch and scenedetect else "skill or scenedetect missing", False),
         _engine("playwright", "Playwright", "Hands", "Cookie uploads to YouTube / IG / TikTok", sau.exists() and chromium,
-                "publisher venv + Chromium" if sau.exists() and chromium else "python scripts/bootstrap.py --publisher", False),
+                "publisher venv + Chromium" if sau.exists() and chromium else "python scripts/bootstrap.py --publisher" + where, False),
     ]  # fmt: skip
     _ENGINE_CACHE.update(at=time.time(), data=data)
     return data
