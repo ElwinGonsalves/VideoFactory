@@ -282,25 +282,27 @@ function ClickZaps() {
 // ------------------------------------------------------------------ the ghosts of scrolling (and how to banish them)
 // While you scroll: a lead ghost drifts diagonally from the top-left toward the bottom-right as you go
 // down the page, and two companions circle somewhere on screen. They vanish once scrolling stops.
-// The header's Exorcise button turns the cursor into a wand; click each ghost to banish it for good,
-// or speak or type the spell on the card to banish them all at once.
+// The header's Exorcise button starts an exorcism in the mode picked in Settings: the wand (default)
+// turns the cursor into a wand and you click each ghost, or the spell card, where you speak or type
+// the incantation to banish them all at once. Only one of the two is active.
 
 const WAND_EVENT = 'vf:wand';
 const setWand = (on: boolean) => window.dispatchEvent(new CustomEvent(WAND_EVENT, {detail: on}));
 function useWand() {
   const [on, setOn] = useState(false);
+  const [spellMode] = useSpellMode();
   useEffect(() => {
     const f = (e: Event) => setOn(Boolean((e as CustomEvent<boolean>).detail));
     window.addEventListener(WAND_EVENT, f);
     return () => window.removeEventListener(WAND_EVENT, f);
   }, []);
   useEffect(() => {
-    document.documentElement.classList.toggle('wand-mode', on);
+    document.documentElement.classList.toggle('wand-mode', on && !spellMode); // the wand cursor, wand mode only
     if (!on) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setWand(false);
     window.addEventListener('keydown', esc);
     return () => window.removeEventListener('keydown', esc);
-  }, [on]);
+  }, [on, spellMode]);
   return on;
 }
 
@@ -309,8 +311,9 @@ export function ExorciseButton() {
   const {motion: allowed} = useHaunted();
   const [exorcised, setExorcised] = useLocalFlag('vf-exorcised');
   const wand = useWand();
+  const [spellMode] = useSpellMode();
   if (!allowed) return null;
-  const label = exorcised ? 'Summon the ghosts back' : wand ? 'Put the wand away' : 'Exorcise the ghosts';
+  const label = exorcised ? 'Summon the ghosts back' : wand ? (spellMode ? 'Stop the exorcism' : 'Put the wand away') : 'Exorcise the ghosts';
   return (
     <button
       type="button"
@@ -405,10 +408,25 @@ type Rec = {
 const speechWindow = window as unknown as {SpeechRecognition?: new () => Rec; webkitSpeechRecognition?: new () => Rec};
 const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
 const MISSED = "Didn't catch that. Try again, or type it.";
-const BLOCKED = 'Microphone blocked. Type the spell or use the wand.';
-const UNAVAILABLE = "Speech isn't available here. Type the spell or use the wand.";
+const BLOCKED = 'Microphone blocked. Type the spell instead.';
+const UNAVAILABLE = "Speech isn't available here. Type the spell instead.";
 
-/** Wand mode's card: say or type the incantation to banish every ghost at once. */
+// how ghosts are banished, chosen in Settings > System: the wand (default) or a spell
+const SPELL_MODE_KEY = 'vf-spell-mode';
+export const useSpellMode = () => useLocalFlag(SPELL_MODE_KEY);
+
+/** Wand mode's bar: just the count and the way out, so nothing covers the ghosts. */
+function WandBar({left}: {left: number}) {
+  const n = banishedCount();
+  return (
+    <div className="pointer-events-auto absolute top-20 left-1/2 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-lab-700 bg-lab-900 py-1.5 pr-1.5 pl-4 text-sm text-moss shadow-[var(--shadow-lift)]">
+      <p>Click each ghost · {left} left · {rank(n)}</p>
+      <Button size="sm" variant="ghost" onClick={() => setWand(false)}>Put the wand away</Button>
+    </div>
+  );
+}
+
+/** Spell mode's card: say or type the incantation to banish every ghost at once. */
 function SpellCard({left, onSpell}: {left: number; onSpell: () => void}) {
   const [spell] = useState(() => SPELLS[Math.floor(Math.random() * SPELLS.length)]); // one per wand session
   const [typed, setTyped] = useState('');
@@ -460,8 +478,8 @@ function SpellCard({left, onSpell}: {left: number; onSpell: () => void}) {
   return (
     <div className="pointer-events-auto absolute top-20 left-1/2 flex w-[min(24rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col gap-3 rounded-lg border border-lab-700 bg-lab-900 p-4 text-sm text-bone shadow-[var(--shadow-lift)]">
       <div className="flex items-start justify-between gap-2">
-        <p className="pt-1.5 text-moss">Click each ghost to banish it · {left} left · Esc to stop</p>
-        <Button size="sm" variant="ghost" onClick={() => setWand(false)}>Put the wand away</Button>
+        <p className="pt-1.5 text-moss">Cast the spell to banish {left === 1 ? 'the last ghost' : `all ${left} ghosts`} · Esc to stop</p>
+        <Button size="sm" variant="ghost" onClick={() => setWand(false)}>Stop</Button>
       </div>
       <p className="font-display text-2xl leading-tight text-ghost">&ldquo;{spell}&rdquo;</p>
       {Recognition ? (
@@ -490,7 +508,9 @@ function SpellCard({left, onSpell}: {left: number; onSpell: () => void}) {
 function ScrollGhosts() {
   const {motion: allowed} = useHaunted();
   const [exorcised, setExorcised] = useLocalFlag('vf-exorcised');
-  const wand = useWand();
+  const wand = useWand(); // an exorcism is under way (wand or spell)
+  const [spellMode] = useSpellMode();
+  const clickable = wand && !spellMode;
   const {toast} = useStudio();
   const [s, setS] = useState({show: false, p: 0, dir: 1});
   const [orbits, setOrbits] = useState<Orbit[]>(() => (typeof window === 'undefined' ? [] : newOrbits()));
@@ -596,7 +616,7 @@ function ScrollGhosts() {
       window.setTimeout(() => haunt('scare'), 50);
     }, 650);
   const banish = (i: number, e: React.MouseEvent<HTMLElement>) => {
-    if (!wand || gone.includes(i)) return;
+    if (!clickable || gone.includes(i)) return;
     const r = e.currentTarget.getBoundingClientRect();
     const keyboard = e.detail === 0; // Enter / Space report (0,0): puff from the ghost's centre
     puff(keyboard ? r.left + r.width / 2 : e.clientX, keyboard ? r.top + r.height / 2 : e.clientY, i);
@@ -639,11 +659,12 @@ function ScrollGhosts() {
           <motion.button
             key="lead"
             type="button"
-            tabIndex={wand ? 0 : -1}
+            tabIndex={clickable ? 0 : -1}
+            aria-hidden={!clickable}
             aria-label="Banish this ghost"
             data-ghost={0}
             onClick={(e) => banish(0, e)}
-            className={cx('absolute', wand ? ghostBtn : 'pointer-events-none')}
+            className={cx('absolute', clickable ? ghostBtn : 'pointer-events-none')}
             style={lead}
             initial={{opacity: 0, scale: 0.6}}
             animate={{opacity: wand ? 0.95 : visit.opacity, scale: wand ? 1 : visit.size, rotate: wand ? 0 : (fromLeft ? 1 : -1) * visit.sway}}
@@ -660,11 +681,12 @@ function ScrollGhosts() {
                   <motion.div className="absolute" style={{width: 0, height: 0}} initial={{rotate: o.phase}} animate={{rotate: o.phase + 360 * o.dir}} transition={{duration: o.dur, ease: 'linear', repeat: Infinity}}>
                     <motion.button
                       type="button"
-                      tabIndex={wand ? 0 : -1}
+                      tabIndex={clickable ? 0 : -1}
+                      aria-hidden={!clickable}
                       aria-label="Banish this ghost"
                       data-ghost={k + 1}
                       onClick={(e) => banish(k + 1, e)}
-                      className={cx('absolute -mt-5 -ml-4', wand ? ghostBtn : 'pointer-events-none')}
+                      className={cx('absolute -mt-5 -ml-4', clickable ? ghostBtn : 'pointer-events-none')}
                       style={{left: o.r}}
                       animate={{rotate: -(o.phase + 360 * o.dir)}}
                       transition={{duration: o.dur, ease: 'linear', repeat: Infinity}}
@@ -678,7 +700,7 @@ function ScrollGhosts() {
           : null}
       </AnimatePresence>
       {/* after the ghosts so an orbiting ghost passes behind the card, not over its field */}
-      {wand ? <SpellCard left={3 - gone.length} onSpell={onSpell} /> : null}
+      {wand ? (spellMode ? <SpellCard left={3 - gone.length} onSpell={onSpell} /> : <WandBar left={3 - gone.length} />) : null}
       {puffs.map((pf) => (
         <div key={pf.id} className="pointer-events-none absolute" style={{left: pf.x, top: pf.y}}>
           {Array.from({length: 10}, (_, i) => {

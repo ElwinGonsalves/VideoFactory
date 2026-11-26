@@ -1,7 +1,7 @@
 import {Bell, Brain, CircleQuestionMark, ExternalLink, Film, Ghost, KeyRound, LineChart, LogIn, Radio, Save, ShieldCheck, Skull, Stethoscope, TestTube, Upload, Users, Zap} from 'lucide-react';
 import {useEffect, useId, useState, type ReactNode} from 'react';
 import {Badge, Button, Check, Field, Input, LinkButton, Notice, Panel, Segmented, Select, Skeleton, Switch, cx} from '../components/ui';
-import {haunt, useGhostFreq, useHaunted} from '../components/Haunt';
+import {haunt, useGhostFreq, useHaunted, useSpellMode} from '../components/Haunt';
 import {api, type Job, type Options} from '../lib/api';
 import {fmtNumber, platformName, titleCase} from '../lib/format';
 import {href, useApi, useRoute} from '../lib/hooks';
@@ -333,6 +333,7 @@ function SystemSection() {
   const {act, watch, setOnboardingOpen, setEnginesOpen} = useStudio();
   const fx = useHaunted();
   const [ghostFreq, setGhostFreq] = useGhostFreq();
+  const [spellMode, setSpellMode] = useSpellMode();
   return (
     <Panel id="system" title="System" description="Health checks and the way back to the old UI.">
       <div className="flex flex-wrap gap-2">
@@ -366,7 +367,19 @@ function SystemSection() {
                   {value: 'off', label: 'Off', hint: 'No ghosts'},
                 ]}
               />
-              <p className="mt-1 text-xs text-fog">Scroll ghosts: how often a ghost drifts by. Each visit picks a random path; the wand in the header still banishes them.</p>
+              <p className="mt-1 text-xs text-fog">Scroll ghosts: how often a ghost drifts by. Each visit picks a random path; the Exorcise button in the header banishes them.</p>
+            </div>
+            <div className="mt-4 max-w-xl">
+              <Segmented
+                label="Banish ghosts with"
+                value={spellMode ? 'spell' : 'wand'}
+                onChange={(v) => setSpellMode(v === 'spell')}
+                options={[
+                  {value: 'wand', label: 'The wand', hint: 'Click each ghost'},
+                  {value: 'spell', label: 'A spell', hint: 'Speak or type it'},
+                ]}
+              />
+              <p className="mt-1 text-xs text-fog">Banish ghosts with: what the Exorcise button in the header hands you. Spells can always be typed if speech isn&rsquo;t available.</p>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Button size="sm" variant="ghost" icon={Ghost} onClick={() => haunt('bats')}>Release the bats</Button>
