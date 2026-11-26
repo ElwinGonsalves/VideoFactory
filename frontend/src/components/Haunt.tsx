@@ -589,9 +589,11 @@ function ScrollGhosts() {
       // after the spell card (and its focused input) unmounts, or scareBusy() blocks the revenge
       window.setTimeout(() => haunt('scare'), 50);
     }, 650);
-  const banish = (i: number, e: React.MouseEvent) => {
+  const banish = (i: number, e: React.MouseEvent<HTMLElement>) => {
     if (!wand || gone.includes(i)) return;
-    puff(e.clientX, e.clientY, i);
+    const r = e.currentTarget.getBoundingClientRect();
+    const keyboard = e.detail === 0; // Enter / Space report (0,0): puff from the ghost's centre
+    puff(keyboard ? r.left + r.width / 2 : e.clientX, keyboard ? r.top + r.height / 2 : e.clientY, i);
     addBanished(1);
     const next = [...gone, i];
     setGone(next);
