@@ -97,7 +97,17 @@ Existing engines and how to drive them:
 | explainroo | `explainroo` | Folder with `video.json`, `script.md`, `scenes.js`; read `node engines/explainroo/bin/explainroo.js docs`. It voices its own narration; our ducked music goes underneath |
 | Clipper | `clip_repurpose` | `"clip": {"source", "min_sec", "max_sec"}`. Densest speech window, cut-snapped, centre-cropped, captions burned in. The full Clipsmith app (Ollama moment picking): `engines/clipper/run.bat` |
 | OpenMontage | `openmontage` | Scenes with `media_query` get keyless archive images, rendered through UniversalCustom. Pipeline definitions are in `engines/openmontage/pipeline_defs/` |
-| Long tail | any | [lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) has 99 code-rendered styles to port as themes |
+| Lemo-Opuscar | `lemo_*` (12) | Our page in `engines/lemo_film/` rendered by the clone's MIT `core/render/video.mjs`. `"lemo": {"look": "<id>"}` overrides the route's look. See the next section |
+
+### Add a Lemo-Opuscar look
+
+[Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar) lists 99 code-made film styles. To add one as a `lemo_<id>` style:
+
+1. **Look file.** Copy the nearest file in `engines/lemo_film/looks/` to `looks/<id>.js` (id = the lemo folder name with `_` for `-`). Keep the MIT header and the credit line. Set the palette and `font`, then write `ground` (background, moving from frame 0), `post` (grain, flicker, scanlines) and the drawing hooks the layout kit calls (`write`, `stroke`, `node`, `panel`, `bar`, `frame`, `emblem`). `kit.js` already lays out every visual type inside the 9:16 safe zone, and `film.js` draws the hook card and captions. Read the clone's `styles/<slug>/STYLE.md` for direction, but write your own code: never paste its Markdown or image prompts into the repo (CC BY-NC 4.0).
+2. **Route.** Add the lemo folder slug to the `lemo_*` list in `pipeline/router.py`. `tests/test_lemo.py` checks that every `lemo_*` route has a look file.
+3. **Catalogue.** Add one `lemo('<id>', name, blurb, bestFor, family)` line to `STYLE_INFO` in `frontend/src/lib/styles.ts`, in the tab where it fits. The card then shows the credit link automatically.
+4. **Card.** Run `python scripts/render_style_cards.py --lemo` to write `frontend/public/styles/lemo_<id>.webp` (our render, committed).
+5. **Check.** Render a hand-written 3-scene `projects/_lab-lemo-<id>/script.json` with `python make_video.py projects/_lab-lemo-<id> --no-llm` and compare its contact sheet with the other looks. A look that reads like an existing one should be reworked or dropped.
 
 ## Music moods
 
