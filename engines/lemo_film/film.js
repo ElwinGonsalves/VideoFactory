@@ -24,6 +24,8 @@ const R = kit.safe(film.w, film.h);
 const k = { ...kit, W: film.w, H: film.h, R, base: Math.min(R.w, R.h), seed: film.seed, images, film, n: film.scenes.length, t: 0, index: 0, frame: 0 };
 const at = t => { const i = film.scenes.findIndex(s => t < s.end); return i < 0 ? film.scenes.length - 1 : i; };
 
+const bgOnly = new URLSearchParams(location.search).get('qa') === 'bg';   // QA twin: ground + post only
+
 window.DUR = film.duration;
 window.render = t => {
   const i = at(t), sc = film.scenes[i];
@@ -34,6 +36,7 @@ window.render = t => {
   look.ground(ctx, t, film.seed, k);
   // hook card (cover_text) over frames 0-0.42 s, gone by 0.6 s; the ground already moves from frame 0
   const a = t < 0.6 && film.cover_text ? 1 - kit.seg(t, 0.42, 0.6) : 0;
+  if (bgOnly) { look.post(ctx, t, film.seed, k); return; }
   if (a < 1) { ctx.save(); ctx.globalAlpha = 1 - a; look.scene(ctx, sc, Math.max(0, t - sc.start), film.seed, k); ctx.restore(); }
   if (a > 0) { ctx.save(); ctx.globalAlpha = a; (look.hook || ((c, s, tt, aa, kk) => kit.hookCard(c, s, tt, aa, kk, look)))(ctx, film.cover_text, t, a, k); ctx.restore(); }
   look.post(ctx, t, film.seed, k);

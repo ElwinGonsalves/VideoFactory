@@ -183,7 +183,22 @@ def produce(
         if r.engine == "lemo_opuscar":
             script.setdefault("lemo", {})["look"] = r.theme
         dispatch(r.engine, script=script, run_dir=run_dir, out_mp4=out_mp4, aspect=aspect)
-        print("[4/6] visual QA: n/a for this engine (inspect the video)", flush=True)
+        if r.engine != "lemo_opuscar":
+            print("[4/6] visual QA: n/a for this engine (inspect the video)", flush=True)
+        elif skip_qa:
+            print("[4/6] visual QA skipped", flush=True)
+        else:
+            from engines import lemo_opuscar_engine
+
+            # shortcut: lemo QA runs on the page after the film render, so --strict-qa fails the job but keeps the mp4
+            qa_report = lemo_opuscar_engine.qa(run_dir, project / "qa", aspect)
+            status = "PASS" if qa_report["ok"] else "ISSUES"
+            print(f"[4/6] visual QA {status} -> {project / 'qa' / 'report.json'}", flush=True)
+            for f in qa_report["frames"]:
+                for issue in f["issues"]:
+                    print(f"      {f['frame']}: {issue}", flush=True)
+            if strict_qa and not qa_report["ok"]:
+                raise RuntimeError("visual QA failed (--strict-qa); fix the scenes above and re-run")
     else:
         from media_pipeline.fetch_free_media import ensure_textures
 

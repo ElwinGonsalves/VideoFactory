@@ -54,6 +54,21 @@ def test_lemo_direction_is_runtime_only_and_capped(monkeypatch, tmp_path: Path) 
     assert "Lemo-Opuscar by Lemomo (LemoLab)" in tasks._art_block("lemo_newsreel")
 
 
+def test_headless_shell_must_match_the_playwright_revision(monkeypatch, tmp_path: Path) -> None:
+    pw = tmp_path / "lemo" / "node_modules" / "playwright-core"
+    pw.mkdir(parents=True)
+    (pw / "browsers.json").write_text('{"browsers": [{"name": "chromium-headless-shell", "revision": "1243"}]}', encoding="utf-8")
+    monkeypatch.setattr(lemo, "LEMO", tmp_path / "lemo")
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "browsers"))
+    assert not lemo.headless_shell()  # bootstrap's check=False install failed
+    (tmp_path / "browsers" / "chromium_headless_shell-1208").mkdir(parents=True)
+    (tmp_path / "browsers" / "chromium_headless_shell-1208" / "INSTALLATION_COMPLETE").touch()
+    assert not lemo.headless_shell()  # an older revision does not count
+    (tmp_path / "browsers" / "chromium_headless_shell-1243").mkdir()
+    (tmp_path / "browsers" / "chromium_headless_shell-1243" / "INSTALLATION_COMPLETE").touch()
+    assert lemo.headless_shell()
+
+
 def test_engine_panel_has_nine_organs() -> None:
     data = studio.engines(True)
     assert len(data) == 9

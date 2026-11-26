@@ -139,8 +139,9 @@ def engines(force: bool = False) -> list[dict[str, Any]]:
     sau = ROOT / "publisher" / "social-auto-upload" / ".venv"
     pw_dir = Path.home() / "AppData" / "Local" / "ms-playwright"
     chromium = any(pw_dir.glob("chromium*")) if pw_dir.exists() else False
-    lemo = ROOT / "engines" / "lemo_opuscar"
-    lemo_ok = (lemo / "core" / "render" / "video.mjs").exists() and (lemo / "node_modules" / "playwright-core").exists()
+    from engines import lemo_opuscar_engine
+
+    lemo_ok = lemo_opuscar_engine.ready()  # renderer, deps and chromium-headless-shell
     # Names the checkout so "5/8" from a worktree without bootstrap.py is obvious.
     where = f" (checkout: {ROOT.parent.name}/{ROOT.name})"
     data = [
