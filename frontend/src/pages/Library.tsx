@@ -7,7 +7,7 @@ import {fmtDate, fmtNumber, safeHref} from '../lib/format';
 import {useHaunted} from '../components/Haunt';
 import {currentPage, href, navigate, useApi, useMedia, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
-import {styleInfo} from '../lib/styles';
+import {styleCredit, styleInfo} from '../lib/styles';
 
 // ------------------------------------------------------------------ list
 function List({selected, onPicked, onAutoPick}: {selected: string; onPicked: (slug: string) => void; onAutoPick?: (slug: string) => void}) {
@@ -44,7 +44,7 @@ function List({selected, onPicked, onAutoPick}: {selected: string; onPicked: (sl
             <label htmlFor={ids.style} className="sr-only">Filter by style</label>
             <Select id={ids.style} value={style} onChange={(e) => { setStyle(e.target.value); setPage(1); }}>
               <option value="">All styles</option>
-              {(data?.styles ?? []).map((s) => <option key={s} value={s}>{styleInfo(s).name}</option>)}
+              {(data?.styles ?? []).map((s) => <option key={s} value={s} title={styleCredit(s)}>{styleInfo(s).name}</option>)}
             </Select>
           </div>
           <div>
@@ -68,7 +68,7 @@ function List({selected, onPicked, onAutoPick}: {selected: string; onPicked: (sl
                   <Film aria-hidden className={cx('mt-0.5 size-5 shrink-0', selected === v.slug ? 'text-pumpkin' : 'text-fog')} />
                   <span className="min-w-0 flex-1">
                     <span className={cx('block text-sm font-semibold leading-snug text-bone [overflow-wrap:anywhere] line-clamp-2', v.qa_ok === false && 'pr-[4.5rem]')}>{v.title}</span>
-                    <span className="block text-xs text-fog">{[v.style && styleInfo(v.style).name, v.aspect_ratio, fmtDate(v.mtime * 1000)].filter(Boolean).join(' · ')}</span>
+                    <span className="block text-xs text-fog" title={v.style ? styleCredit(v.style) : undefined}>{[v.style && styleInfo(v.style).name, v.aspect_ratio, fmtDate(v.mtime * 1000)].filter(Boolean).join(' · ')}</span>
                     <span className="mt-1.5 flex flex-wrap gap-1.5">
                       <Badge tone={v.qa_ok === false ? 'blood' : v.qa_ok ? 'volt' : 'neutral'}>{v.qa_ok == null ? 'QA n/a' : v.qa_ok ? 'QA pass' : 'QA issues'}</Badge>
                       {v.unverified ? <Badge tone="candle">{v.unverified} to verify</Badge> : null}
@@ -242,7 +242,7 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
             <div>
               <h2 className="text-xl font-semibold leading-snug text-bone [overflow-wrap:anywhere]">{item.meta.title}</h2>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <SpecimenTag>{styleInfo(item.style).name}</SpecimenTag>
+                <SpecimenTag title={styleCredit(item.style)}>{styleInfo(item.style).name}</SpecimenTag>
                 <Badge icon={null}>{item.aspect_ratio}</Badge>
                 <Badge tone={item.qa ? (item.qa.ok ? 'volt' : 'blood') : 'neutral'}>{item.qa ? (item.qa.ok ? 'QA pass' : 'QA issues') : 'QA n/a'}</Badge>
                 {item.stats ? <span className="text-xs text-moss tabular">{fmtNumber(item.stats.views)} views · {fmtNumber(item.stats.likes)} likes</span> : null}

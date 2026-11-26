@@ -228,9 +228,9 @@ export function Badge({tone = 'neutral', icon, children, className}: {tone?: Ton
 }
 
 /** A tilted "specimen tag" label for styles: the lab's filing system. */
-export function SpecimenTag({children, className}: {children: ReactNode; className?: string}) {
+export function SpecimenTag({children, className, title}: {children: ReactNode; className?: string; title?: string}) {
   return (
-    <span className={cx('inline-flex h-6 max-w-full items-center rounded-sm border border-dashed border-lab-400 bg-lab-800 px-2 font-mono text-[0.75rem] text-moss', className)}>
+    <span title={title} className={cx('inline-flex h-6 max-w-full items-center rounded-sm border border-dashed border-lab-400 bg-lab-800 px-2 font-mono text-[0.75rem] text-moss', className)}>
       <span className="truncate">{children}</span>
     </span>
   );

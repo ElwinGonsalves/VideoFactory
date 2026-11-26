@@ -4,7 +4,7 @@ import {api, fileUrl, type Blueprint, type Job, type Onboarding} from '../lib/ap
 import {titleCase} from '../lib/format';
 import {href, navigate, useApi} from '../lib/hooks';
 import {slugFromJobLog, useStudio} from '../lib/studio';
-import {styleInfo} from '../lib/styles';
+import {styleCredit, styleInfo} from '../lib/styles';
 import {Badge, Button, Check, EmptyState, Field, Input, Notice, Panel, Segmented, Select, Skeleton, SpecimenTag, Textarea, cx} from '../components/ui';
 
 type Idea = {n: number; title: string; hook: string; hook_visual?: string; angle: string; case_study: string; style: string; aspect_ratio?: string; duration_sec?: number; music_mood: string; why_it_works: string; dismissed?: boolean};
@@ -132,7 +132,7 @@ function IdeaCard({idea, run, sample, onChanged}: {idea: Idea; run?: string; sam
         </>
       )}
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <SpecimenTag>{styleInfo(idea.style).name}</SpecimenTag>
+        <SpecimenTag title={styleCredit(idea.style)}>{styleInfo(idea.style).name}</SpecimenTag>
         <Badge icon={null}>{idea.aspect_ratio ?? '9:16'}</Badge>
         <Badge icon={null}><span className="tabular">{idea.duration_sec ?? 50}s</span></Badge>
         <Badge icon={null}>{titleCase(idea.music_mood)}</Badge>

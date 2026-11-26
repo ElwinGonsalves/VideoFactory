@@ -61,4 +61,7 @@ export const STYLE_INFO: Record<string, StyleInfo> = {
 };
 export const styleInfo = (id: string): StyleInfo =>
   STYLE_INFO[id] ?? {name: id.replace(/_/g, ' '), blurb: '', bestFor: '', image: 'concept', engine: 'Remotion', family: 'tools'};
+/** Tooltip credit for Lemo-Opuscar styles wherever their name is shown outside the Laboratory card. */
+export const styleCredit = (id: string): string | undefined =>
+  styleInfo(id).credit ? `Style from ${LEMO_CREDIT.label}, ${LEMO_CREDIT.href}` : undefined;
 export const styleImage = (id: string) => `/styles/${styleInfo(id).image}.webp`;

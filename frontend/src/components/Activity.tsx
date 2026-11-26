@@ -6,7 +6,7 @@ import {href, navigate, useNow, usePoll} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
 import {Overlay} from './Overlay';
 import {StitchStepper} from './StitchStepper';
-import {styleInfo} from '../lib/styles';
+import {styleCredit, styleInfo} from '../lib/styles';
 import {Badge, Button, SpecimenTag, cx} from './ui';
 
 const KIND_LABEL: Record<string, string> = {render: 'Rendering', llm: 'Writing', analyze: 'Reading reference', approve: 'Approving', batch: 'Batch', smoke: 'Smoke test', publish: 'Uploading', login: 'Login', doctor: 'Health check'};
@@ -134,7 +134,7 @@ function NowGenerating() {
           <p className="text-[0.8125rem] text-fog">{KIND_LABEL[j.kind] ?? 'Working'}</p>
           <p className="font-semibold text-bone [overflow-wrap:anywhere]">{j.title}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            {j.style ? <SpecimenTag>{styleInfo(j.style).name}</SpecimenTag> : null}
+            {j.style ? <SpecimenTag title={styleCredit(j.style)}>{styleInfo(j.style).name}</SpecimenTag> : null}
             {j.aspect_ratio ? <Badge icon={null}>{j.aspect_ratio}</Badge> : null}
             <span className="text-xs text-moss tabular">{elapsed(liveElapsed(j, now))} elapsed</span>
           </div>
