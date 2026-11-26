@@ -245,12 +245,12 @@ function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) =
         <NarratorFields opts={opts} style={style} language={language} setLanguage={setLanguage} voice={voice} setVoice={setVoice} line={mode === 'script' ? scriptText : ''} />
         <StylePicker styles={opts.styles} value={style} onChange={setStyle} templates={opts.templates} line={mode === 'script' ? scriptText : ''} voice={voice} language={language} lemoOk={opts.lemo?.available ?? false} />
         {route ? <HowItsMade route={route} value={made} onChange={setMade} /> : null}
-        {blocked ? <Notice tone="blood" title={` is not ready`}>{route?.reason} Pick another style until it is fixed.</Notice> : null}
+        {blocked ? <Notice tone="blood" title={`${route?.engine_label} is not ready`}>{route?.reason} Pick another style until it is fixed.</Notice> : null}
         <div className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
           <Field label="Video title" htmlFor={ids.title} optional hint="Becomes the folder name." className="@lg:col-span-2 @4xl:col-span-1">
             <Input id={ids.title} name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="AI suggests one…" />
           </Field>
-          <Field label="Aspect" htmlFor={ids.aspect} hint={forced ? `This style is always .` : undefined}>
+          <Field label="Aspect" htmlFor={ids.aspect} hint={forced ? `This style is always ${forced}.` : undefined}>
             <Select id={ids.aspect} value={aspect} disabled={Boolean(forced)} onChange={(e) => setAspect(e.target.value)}>
               {opts.aspects.map((a) => <option key={a} value={a} disabled={route ? !route.aspects.includes(a) : false}>{a === '9:16' ? '9:16 Shorts' : a === '16:9' ? '16:9 Wide' : '1:1 Square'}</option>)}
             </Select>
