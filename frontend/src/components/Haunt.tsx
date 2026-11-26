@@ -373,13 +373,13 @@ const newHaunting = (forceAll = false): Haunting => {
   };
 };
 
-type Orbit = {cx: number; cy: number; r: number; dur: number; dir: 1 | -1; phase: number};
+// fy: where the orbit's centre sits between the header and the ghost floor (0 top, 1 bottom)
+type Orbit = {cx: number; fy: number; r: number; dur: number; dir: 1 | -1; phase: number};
 const newOrbits = (): Orbit[] => {
   const w = window.innerWidth;
-  const h = window.innerHeight;
   return [0, 1].map((i) => ({
     cx: (i === 0 ? rand(0.3, 0.5) : rand(0.6, 0.8)) * w,
-    cy: rand(0.3, 0.7) * h,
+    fy: rand(0.1, 0.9),
     r: rand(70, 130),
     dur: rand(3.2, 4.6),
     dir: Math.random() > 0.5 ? 1 : -1,
@@ -419,7 +419,7 @@ export const useSpellMode = () => useLocalFlag(SPELL_MODE_KEY);
 function WandBar({left}: {left: number}) {
   const n = banishedCount();
   return (
-    <div className="pointer-events-auto absolute top-20 left-1/2 flex w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-lab-700 bg-lab-900 py-1.5 pr-1.5 pl-4 text-sm text-moss shadow-[var(--shadow-lift)]">
+    <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-lab-700 bg-lab-900 py-1.5 pr-1.5 pl-4 text-sm text-moss shadow-[var(--shadow-lift)]">
       <p>Click each ghost · {left} left · {rank(n)}</p>
       <Button size="sm" variant="ghost" onClick={() => setWand(false)}>Put the wand away</Button>
     </div>
@@ -476,7 +476,7 @@ function SpellCard({left, onSpell}: {left: number; onSpell: () => void}) {
   };
   const n = banishedCount();
   return (
-    <div className="pointer-events-auto absolute top-20 left-1/2 flex w-[min(24rem,calc(100vw-1.5rem))] -translate-x-1/2 flex-col gap-3 rounded-lg border border-lab-700 bg-lab-900 p-4 text-sm text-bone shadow-[var(--shadow-lift)]">
+    <div className="pointer-events-auto flex w-[min(24rem,100%)] flex-col gap-3 rounded-lg border border-lab-700 bg-lab-900 p-4 text-sm text-bone shadow-[var(--shadow-lift)]">
       <div className="flex items-start justify-between gap-2">
         <p className="pt-1.5 text-moss">Cast the spell to banish {left === 1 ? 'the last ghost' : `all ${left} ghosts`} · Esc to stop</p>
         <Button size="sm" variant="ghost" onClick={() => setWand(false)}>Stop</Button>
@@ -521,6 +521,22 @@ function ScrollGhosts() {
     setGone(g);
   };
   const [puffs, setPuffs] = useState<{id: number; x: number; y: number}[]>([]);
+  // the exorcism panel's top edge: ghosts stay above it
+  const panel = useRef<HTMLDivElement>(null);
+  const [floor, setFloor] = useState<number | null>(null);
+  useEffect(() => {
+    const el = panel.current;
+    if (!wand || !el) return setFloor(null);
+    const measure = () => setFloor(el.getBoundingClientRect().top - 12);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [wand, spellMode, allowed, exorcised]);
   const [freq] = useGhostFreq();
   const [visit, setVisit] = useState<Haunting>(() => newHaunting());
   useEffect(() => {
@@ -646,11 +662,16 @@ function ScrollGhosts() {
   const fromTop = visit.path === 'tl-br' || visit.path === 'tr-bl';
   const px = fromLeft ? p : 1 - p;
   const py = fromTop ? p : 1 - p;
+  // ghosts stay between the header (84px) and the floor: the top of the exorcism panel, or near the bottom
+  const gf = floor ?? window.innerHeight - 106;
   const lead = {
     left: `calc(var(--vf-sb, 0px) + 24px + ${px} * (100vw - var(--vf-sb, 0px) - 120px))`,
-    top: `calc(84px + ${py} * (100dvh - 84px - 170px))`,
+    top: 84 + py * Math.max(0, gf - 148), // 64px: the ghost's height plus its bob
   };
-  const companions = wand ? orbits : orbits.slice(0, Math.max(0, visit.count - 1));
+  const companions = (wand ? orbits : orbits.slice(0, Math.max(0, visit.count - 1))).map((o) => {
+    const r = Math.min(o.r, Math.max(24, (gf - 124) / 2)); // 124: header plus a ghost's height above and below
+    return {...o, r, cy: 84 + r + 20 + o.fy * Math.max(0, gf - 124 - 2 * r)};
+  });
   const ghostBtn = 'pointer-events-auto rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ghost';
   return (
     <div className={cx('pointer-events-none fixed inset-0 z-[70]', wand && 'bg-lab-950/20')} aria-hidden={!wand}>
@@ -700,7 +721,12 @@ function ScrollGhosts() {
           : null}
       </AnimatePresence>
       {/* after the ghosts so an orbiting ghost passes behind the card, not over its field */}
-      {wand ? (spellMode ? <SpellCard left={3 - gone.length} onSpell={onSpell} /> : <WandBar left={3 - gone.length} />) : null}
+      {/* the panel sits at the bottom (above the phone nav) and its top is the ghosts' floor, so it never covers them */}
+      {wand ? (
+        <div ref={panel} className="pointer-events-none absolute inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] flex justify-center px-3 md:bottom-6 md:left-[var(--vf-sb,0px)]">
+          {spellMode ? <SpellCard left={3 - gone.length} onSpell={onSpell} /> : <WandBar left={3 - gone.length} />}
+        </div>
+      ) : null}
       {puffs.map((pf) => (
         <div key={pf.id} className="pointer-events-none absolute" style={{left: pf.x, top: pf.y}}>
           {Array.from({length: 10}, (_, i) => {
