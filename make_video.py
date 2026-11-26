@@ -180,6 +180,8 @@ def produce(
         print(f"[3/6] engine {r.engine}", flush=True)
         from engines import dispatch
 
+        if r.engine == "lemo_opuscar":
+            script.setdefault("lemo", {})["look"] = r.theme
         dispatch(r.engine, script=script, run_dir=run_dir, out_mp4=out_mp4, aspect=aspect)
         print("[4/6] visual QA: n/a for this engine (inspect the video)", flush=True)
     else:
@@ -231,7 +233,12 @@ def produce(
         from pipeline.thumbnail import make_thumbnail
 
         thumbnail = make_thumbnail(
-            slug=slug, text=thumb_text, aspect=aspect, script=script, run_dir=run_dir, theme=r.theme or r.look
+            slug=slug,
+            text=thumb_text,
+            aspect=aspect,
+            script=script,
+            run_dir=run_dir,
+            theme=r.look if r.engine == "lemo_opuscar" else (r.theme or r.look),  # lemo themes are look slugs, not Remotion themes
         )
     except Exception as exc:  # noqa: BLE001 - a missing thumbnail must not lose a finished render
         print(f"      thumbnail failed: {str(exc)[:200]}", flush=True)

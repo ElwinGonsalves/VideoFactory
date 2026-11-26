@@ -7,10 +7,10 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Route:
-    engine: str  # remotion | explainroo | handanim | manim | clipper | openmontage
+    engine: str  # remotion | explainroo | handanim | manim | clipper | openmontage | lemo_opuscar
     composition: str | None  # Remotion composition id, when engine == "remotion"
     caption_style: str
-    theme: str | None = None  # UniversalCustom theme override
+    theme: str | None = None  # UniversalCustom theme override; lemo_opuscar: the lemo style folder slug
     transition: str = "fade"  # hard_cut | fade | whip_pan | paper_slide | pen_draw
     look: str = "concept"  # theme family; also picks the default SFX set
 
@@ -38,6 +38,14 @@ ROUTES: dict[str, Route] = {
     "stickman": Route("remotion", "WhiteboardDraw", "phrase_box", transition="hard_cut", look="whiteboard"),
     "long_form": Route("remotion", "ConceptExplainer", "phrase_box", transition="fade"),
     "reference_blueprint": Route("remotion", "UniversalCustom", "word_highlight", "concept", "fade"),
+    # Lemo-Opuscar looks (engines/lemo_film/looks/<id>.js); theme holds the lemo style folder slug.
+    **{
+        f"lemo_{slug.replace('-', '_')}": Route("lemo_opuscar", None, "phrase_box", theme=slug)
+        for slug in (
+            "oscilloscope-math", "transit-map", "newsreel", "chalkboard", "watercolor", "risograph",
+            "woodcut", "shadow-puppet", "pop-art", "neon-tubes", "ascii-crt", "pixel-rpg",
+        )
+    },  # fmt: skip
 }
 
 BLUEPRINT_ENGINE_TO_STYLE = {
