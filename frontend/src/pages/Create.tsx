@@ -28,7 +28,7 @@ function StyleCard({id, selected, onPick, beats, name, line, voice, language, di
         <span className="font-semibold leading-tight text-bone [overflow-wrap:anywhere]">{info.name}</span>
         {info.bestFor ? <span className="text-xs font-semibold text-pumpkin">Best for: {info.bestFor}</span> : null}
         <span className="text-[0.8125rem] leading-snug text-moss">{info.blurb}</span>
-        {info.credit ? <a href={LEMO_CREDIT.href} target="_blank" rel="noopener noreferrer" className="text-xs text-fog underline underline-offset-2 hover:text-bone">{LEMO_CREDIT.label}</a> : null}
+        {info.credit ? <a href={LEMO_CREDIT.href} target="_blank" rel="noopener noreferrer" className="-my-1 py-1 text-xs text-fog underline underline-offset-2 hover:text-bone">{LEMO_CREDIT.label}</a> : null}
         {disabled ? <span className="text-xs text-blood">run python scripts/bootstrap.py --engines</span> : null}
         {beats ? <span title={beats} className="mt-auto pt-1 text-xs leading-snug text-fog line-clamp-2">{beats}</span> : null}
       </div>
