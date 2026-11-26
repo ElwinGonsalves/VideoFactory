@@ -64,7 +64,18 @@ def test_scene_media_pick_varies_by_slug(tmp_path: Path, monkeypatch: pytest.Mon
 
 def test_pick_icon_falls_back() -> None:
     assert pick_icon("The loan was repaid") == "wallet"
-    assert pick_icon("zzz") == "sparkles"
+    assert [pick_icon("zzz", index=i) for i in range(3)] == ["sparkles", "lightbulb", "target"]
+    assert pick_icon("zzz", exclude={"sparkles"}) == "lightbulb"
+    assert pick_icon("Money", exclude={"coins"}) == "coins"  # no other hit: the repeat beats an unrelated icon
+    assert len(ICON_NAMES) >= 60
+
+
+def test_no_icon_repeats_within_a_script() -> None:
+    heads = ["Money and the world", "Money over time", "Money and people", "Money and power"]
+    script = {"scenes": [{"narration": "n", "visual": {"type": "headline", "heading": h}} for h in heads]}
+    validate_script(script, "concept")
+    icons = [s["visual"]["icon"] for s in script["scenes"]]
+    assert icons[0] == "coins" and len(set(icons)) == 4
 
 
 def test_normalizer_keeps_new_visual_types() -> None:
