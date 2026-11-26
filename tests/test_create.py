@@ -125,6 +125,26 @@ def test_write_script_falls_back_when_grounding_refused() -> None:
     assert "ungrounded" in status[0]
 
 
+def test_write_script_survives_research_network_error() -> None:
+    class Flaky(FakeProvider):
+        def grounded_research(self, query: str, system: str = "") -> dict[str, Any]:
+            raise P.LLMError("cannot reach https://x.test: Connection aborted")
+
+    reply = {
+        "title": "T",
+        "cover_text": "c",
+        "scenes": [
+            {"narration": "One.", "visual": {"type": "headline", "heading": "1"}},
+            {"narration": "Two.", "visual": {"type": "headline", "heading": "2"}},
+        ],
+    }
+    status: list[str] = []
+    s = T.write_script(brief="b", style="concept_explainer", aspect="9:16", mood="chill", duration_sec=40, voice=VOICE,
+                       provider=Flaky(reply), on_status=status.append)  # fmt: skip
+    assert s["grounded"] is False and len(s["scenes"]) == 2
+    assert "research failed" in status[0]
+
+
 def test_gemini_grounding_parsing_and_refusal(monkeypatch: pytest.MonkeyPatch) -> None:
     g = P.GeminiProvider("gemini", "m", api_key="k")
     body = {

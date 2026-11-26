@@ -571,6 +571,8 @@ def research_topic(brief: str, provider: Provider, *, enabled: bool = True) -> t
         return provider.grounded_research(query, SYSTEM), "grounded with Google Search"
     except GroundingUnavailable as exc:
         return None, f"ungrounded ({str(exc)[:140]}); numeric claims are marked unverified"
+    except LLMError as exc:  # network blip on the optional research call: write the script ungrounded
+        return None, f"research failed ({str(exc)[:140]}); numeric claims are marked unverified"
 
 
 def _research_block(research: dict[str, Any] | None) -> str:
