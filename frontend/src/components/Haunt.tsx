@@ -562,6 +562,10 @@ function ScrollGhosts() {
       setHovering(false);
     };
   }, [allowed, exorcised, freq]);
+  // effects switched off (or ghosts gone) mid-exorcism: put the wand away so its cursor doesn't linger
+  useEffect(() => {
+    if (!allowed || exorcised) setWand(false);
+  }, [allowed, exorcised]);
   useEffect(() => {
     if (wand) {
       setGone([]);
