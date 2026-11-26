@@ -406,6 +406,7 @@ const speechWindow = window as unknown as {SpeechRecognition?: new () => Rec; we
 const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
 const MISSED = "Didn't catch that. Try again, or type it.";
 const BLOCKED = 'Microphone blocked. Type the spell or use the wand.';
+const UNAVAILABLE = "Speech isn't available here. Type the spell or use the wand.";
 
 /** Wand mode's card: say or type the incantation to banish every ghost at once. */
 function SpellCard({left, onSpell}: {left: number; onSpell: () => void}) {
@@ -442,7 +443,7 @@ function SpellCard({left, onSpell}: {left: number; onSpell: () => void}) {
           }
         }
       };
-      r.onerror = (e) => setMsg(e.error === 'no-speech' ? MISSED : BLOCKED);
+      r.onerror = (e) => setMsg(e.error === 'no-speech' ? MISSED : e.error === 'not-allowed' || e.error === 'service-not-allowed' ? BLOCKED : UNAVAILABLE);
       r.onend = () => {
         setListening(false);
         if (!cast.current) setMsg((m) => m || MISSED);
@@ -585,7 +586,8 @@ function ScrollGhosts() {
       setWand(false);
       setExorcised(true);
       toast('The lab is purified. Summon the ghosts back with the ghost button.', 'ok');
-      haunt('scare');
+      // after the spell card (and its focused input) unmounts, or scareBusy() blocks the revenge
+      window.setTimeout(() => haunt('scare'), 50);
     }, 650);
   const banish = (i: number, e: React.MouseEvent) => {
     if (!wand || gone.includes(i)) return;
@@ -813,7 +815,7 @@ function TabTitle() {
   return null;
 }
 // ------------------------------------------------------------------ jump scares (rare; own off switch in Settings > System)
-type Scare = {id: number; kind: 'lunge' | 'swarm'; dark: boolean; ltr: boolean; bats: {y: number; dy: number; delay: number; s: number}[]};
+type Scare = {id: number; kind: 'lunge' | 'swarm'; ltr: boolean; bats: {y: number; dy: number; delay: number; s: number}[]};
 const SCARES_KEY = 'vf-scares'; // per session
 const scareCount = () => parseInt(sessionStorage.getItem(SCARES_KEY) ?? '0', 10) || 0;
 const scareBusy = () =>
@@ -834,13 +836,14 @@ function JumpScare() {
       if (!scares) return;
       const now = performance.now();
       if (!force && (scareBusy() || !scareAllowed({now, loadedAt: loadedAt.current, last: last.current, count: scareCount()}))) return;
+      // the lunge is a large bright flash too, so every scare (forced or not) waits for the flash gate
+      if (!flash()) return;
       last.current = now;
       sessionStorage.setItem(SCARES_KEY, String(scareCount() + 1));
       const h = window.innerHeight;
       setScare({
         id: Date.now(),
         kind: Math.random() < 0.5 ? 'lunge' : 'swarm',
-        dark: flash(),
         ltr: Math.random() > 0.5,
         bats: Array.from({length: 30}, () => ({y: rand(0.05, 0.9) * h, dy: rand(-60, 60), delay: rand(0, 0.15), s: rand(0.8, 1.8)})),
       });
@@ -872,7 +875,10 @@ function JumpScare() {
       first.current = false;
       return;
     }
-    if (Math.random() < SCARE.roomChance) haunt('scare');
+    if (Math.random() >= SCARE.roomChance) return;
+    // wait out PageBolt's flash from the same room switch, or the gate always refuses this scare
+    const t = window.setTimeout(() => haunt('scare'), 500);
+    return () => window.clearTimeout(t);
   }, [route.page]);
   useEffect(() => {
     if (!scare) return;
@@ -884,7 +890,7 @@ function JumpScare() {
   // bone, ghost and black only: no red, no strobe, no sound
   return (
     <div key={scare.id} data-scare={scare.kind} className="pointer-events-none fixed inset-0 z-[85] grid place-items-center overflow-hidden" aria-hidden>
-      {scare.dark ? <motion.div className="absolute inset-0 bg-[radial-gradient(circle,rgb(5_8_6/0.8)_30%,transparent_85%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.9, times: [0, 0.2, 1]}} /> : null}
+      <motion.div className="absolute inset-0 bg-[radial-gradient(circle,rgb(5_8_6/0.8)_30%,transparent_85%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.9, times: [0, 0.2, 1]}} />
       {scare.kind === 'lunge' ? (
         <motion.div
           className="relative grid place-items-center"
