@@ -8,8 +8,8 @@ script.json:
     "style": "explainroo",
     "explainroo": {"project": "projects/<slug>/explainroo"}   # holds video.json, script.md, scenes.js
 
-If the folder has no video.json, it is created with `explainroo init`. Write script.md and
-scenes.js by following `node engines/explainroo/bin/explainroo.js docs`.
+If the folder has no video.json, it is created with `explainroo init`. script.md and scenes.js
+are then rebuilt from script.json on every render (one `## s<i>` block and one function per scene).
 """
 
 from __future__ import annotations
@@ -32,6 +32,37 @@ def _cli(*args: str, cwd: Path) -> None:
     run([which("node"), str(CLI), *args], cwd=cwd)
 
 
+def _items(v: dict[str, Any]) -> list[str]:
+    items = v.get("items") or v.get("draw_cues") or []
+    if not items and v.get("value") not in (None, ""):
+        items = [f"{v.get('value')} {v.get('label', '')}".strip()]
+    return [str(i)[:48] for i in items[:4]]
+
+
+def build_files(script: dict[str, Any]) -> tuple[str, str]:
+    """(script.md, scenes.js) for the script's scenes, replacing explainroo's starter placeholders."""
+    title = str(script.get("title", "")).strip() or "Untitled"
+    md = [f"# {title}"]
+    js = ["export default {"]
+    for i, scene in enumerate(script.get("scenes", [])):
+        narration = str(scene.get("narration", "")).replace("{", "").replace("}", "").strip()
+        md += [f"## s{i}", narration or "."]
+        v = scene.get("visual") or {}
+        heading = str(v.get("heading") or v.get("text") or (title if i == 0 else narration[:60]))[:70]
+        js += [f"  s{i}(s) {{", "    const { top, h, w } = s.safe;", "    const u = Math.min(w, h) / 100;"]
+        if i == 0:
+            js.append(f"    s.title({json.dumps(heading)}, {{ y: top + h * (s.portrait ? 0.25 : 0.3), size: u * 10, at: -1 }});")
+            y0 = 0.5
+        else:
+            js.append(f"    s.box({json.dumps(heading)}, {{ y: top + h * 0.18, size: u * 7, at: 0 }});")
+            y0 = 0.4
+        for k, item in enumerate(_items(v)):
+            js.append(f"    s.text({json.dumps(item)}, {{ y: top + h * {y0 + k * 0.13:.2f}, size: u * 5, at: {0.6 + k * 0.8:.1f} }});")
+        js.append("  },")
+    js.append("};")
+    return "\n".join(md) + "\n", "\n".join(js) + "\n"
+
+
 def render(script: dict[str, Any], run_dir: Path, out_mp4: Path, aspect: str) -> Path:
     cfg = script.get("explainroo") or {}
     project = ROOT / cfg.get("project", str(run_dir.parent / "explainroo"))
@@ -42,6 +73,9 @@ def render(script: dict[str, Any], run_dir: Path, out_mp4: Path, aspect: str) ->
     conf = read_json(video_json)
     conf.update({"size": SIZES[aspect], "music": None, "title": script.get("title", conf.get("title", ""))})
     video_json.write_text(json.dumps({k: v for k, v in conf.items() if v is not None}, indent=2), encoding="utf-8")
+    md, js = build_files(script)
+    (project / "script.md").write_text(md, encoding="utf-8")
+    (project / "scenes.js").write_text(js, encoding="utf-8")
 
     # 8 parallel workers (explainroo's default) each pipe frames into FFmpeg; on a 16 GB laptop
     # under load those FFmpeg processes die ("write EOF"). Two workers is reliable and still fast.
