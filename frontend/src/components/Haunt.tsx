@@ -196,10 +196,10 @@ function ItsAlive() {
         <motion.div key={shot.t} className="pointer-events-none fixed inset-0 z-[80] grid place-items-center overflow-hidden" aria-hidden exit={{opacity: 0, transition: {duration: 0.25}}}>
           {allowed ? (
             <>
-              {/* one soft flash (never strobing), strongest at the top where the bolt lands */}
-              {shot.lit ? <motion.div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(194_173_255/0.32),rgb(142_240_166/0.08)_45%,transparent_75%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.6, times: [0, 0.12, 1]}} /> : null}
-              <svg viewBox="0 0 400 300" preserveAspectRatio="none" className="absolute inset-x-0 top-0 h-[55dvh] w-full">
-                <motion.polyline points="250,0 214,70 238,78 188,160 214,166 160,262" fill="none" stroke="#e9ffe9" strokeWidth="3" strokeLinejoin="round" initial={{pathLength: 0, opacity: 1}} animate={{pathLength: 1, opacity: [1, 1, 0]}} transition={{duration: 0.7, times: [0, 0.4, 1]}} style={{filter: 'drop-shadow(0 0 6px #8ef0a6) drop-shadow(0 0 18px #c2adff)'}} />
+              {/* one soft flash (never strobing) over the whole screen, strongest at the top where the bolt starts */}
+              {shot.lit ? <motion.div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(194_173_255/0.32),rgb(142_240_166/0.12)_50%,rgb(194_173_255/0.08))]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.6, times: [0, 0.12, 1]}} /> : null}
+              <svg viewBox="0 0 400 300" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+                <motion.polyline points="250,0 214,56 238,62 188,124 214,130 170,196 194,202 150,262 168,268 140,300" fill="none" stroke="#e9ffe9" strokeWidth="3" strokeLinejoin="round" initial={{pathLength: 0, opacity: 1}} animate={{pathLength: 1, opacity: [1, 1, 0]}} transition={{duration: 0.7, times: [0, 0.4, 1]}} style={{filter: 'drop-shadow(0 0 6px #8ef0a6) drop-shadow(0 0 18px #c2adff)'}} />
               </svg>
             </>
           ) : null}
@@ -710,7 +710,7 @@ function PageBolt() {
     const t = window.setTimeout(() => setShot(null), 650);
     return () => window.clearTimeout(t);
   }, [shot]);
-  // a fresh jagged path each strike, from the header down into the page
+  // a fresh jagged path each strike, from the top of the screen to the bottom
   const d = useMemo(() => {
     const pts: string[] = [];
     let x = 40 + Math.random() * 20;
@@ -723,16 +723,16 @@ function PageBolt() {
   return (
     <AnimatePresence>
       {shot ? (
-        <motion.div key={shot.t} className="pointer-events-none fixed inset-x-0 top-16 bottom-0 z-[60] md:left-[var(--vf-sb,0px)]" aria-hidden exit={{opacity: 0, transition: {duration: 0.15}}}>
-          {shot.lit ? <motion.div className="absolute inset-0 bg-[radial-gradient(60%_45%_at_50%_0%,rgb(194_173_255/0.22),rgb(142_240_166/0.06)_55%,transparent_80%)]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.5, times: [0, 0.2, 1]}} /> : null}
-          {/* the bolt is revealed top-down (clip), then fades out once; a wide soft stroke is its glow */}
+        <motion.div key={shot.t} className="pointer-events-none fixed inset-0 z-[60]" aria-hidden exit={{opacity: 0, transition: {duration: 0.15}}}>
+          {shot.lit ? <motion.div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(194_173_255/0.22),rgb(142_240_166/0.08)_50%,rgb(194_173_255/0.05))]" initial={{opacity: 0}} animate={{opacity: [0, 1, 0]}} transition={{duration: 0.5, times: [0, 0.2, 1]}} /> : null}
+          {/* the bolt is revealed top-down (clip) from the top of the screen to the bottom, then fades out once; a wide soft stroke is its glow */}
           <motion.svg
             viewBox="0 0 100 100"
             preserveAspectRatio="none"
-            className="absolute inset-x-0 top-0 h-[46%] w-full"
+            className="absolute inset-0 h-full w-full"
             initial={{clipPath: 'inset(0 0 100% 0)', opacity: 1}}
             animate={{clipPath: 'inset(0 0 0% 0)', opacity: [1, 1, 0]}}
-            transition={{clipPath: {duration: 0.16, ease: 'easeIn'}, opacity: {duration: 0.5, times: [0, 0.5, 1]}}}
+            transition={{clipPath: {duration: 0.22, ease: 'easeIn'}, opacity: {duration: 0.5, times: [0, 0.5, 1]}}}
           >
             <polyline points={d} fill="none" stroke="#8ef0a6" strokeOpacity="0.35" strokeWidth="10" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
             <polyline points={d} fill="none" stroke="#c2adff" strokeOpacity="0.7" strokeWidth="4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />

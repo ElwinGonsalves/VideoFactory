@@ -187,7 +187,7 @@ export function Shell({title, page, children}: {title: string; page: Page; child
   const [userCollapsed, setUserCollapsed] = useLocalFlag('vf-rail');
   const collapsed = tablet || userCollapsed;
   const desktop = useMedia('(min-width: 768px)');
-  // the sidebar's width, for overlays that sit just right of it (scroll ghost, page bolt)
+  // the sidebar's width, for overlays that sit just right of it (scroll ghost)
   useEffect(() => {
     document.documentElement.style.setProperty('--vf-sb', desktop ? (collapsed ? '64px' : '240px') : '0px');
   }, [desktop, collapsed]);
