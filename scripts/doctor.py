@@ -214,6 +214,13 @@ def check_assets() -> None:
             required=False,
             hint="python scripts/bootstrap.py --engines",
         )
+    lemo = ROOT / "engines" / "lemo_opuscar"
+    check(
+        "engine lemo_opuscar (renderer + deps)",
+        (lemo / "core" / "render" / "video.mjs").exists() and (lemo / "node_modules" / "playwright-core").exists(),
+        required=False,
+        hint="python scripts/bootstrap.py --engines",
+    )
 
 
 def check_v2() -> None:
