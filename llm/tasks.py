@@ -24,6 +24,26 @@ VISUAL_TYPES = [
 MOODS = ["chill", "documentary", "upbeat", "dramatic"]
 CAPTION_STYLES = ["word_highlight", "phrase_box", "minimal_editorial", "none"]
 REMOTION_STYLES = sorted(k for k, r in ROUTES.items() if r.engine in ("remotion", "openmontage"))
+LEMO_STYLES = Path(__file__).resolve().parent.parent / "engines" / "lemo_opuscar" / "styles"
+
+
+def _lemo_direction(style: str) -> str:
+    """Art direction for lemo_* styles: the first 2500 chars of the clone's STYLE.md, read at runtime.
+    The text is CC BY-NC 4.0 (Lemo-Opuscar by Lemomo (LemoLab)): it goes only into the user's own prompt,
+    never into the repo, logs or script.json."""
+    r = ROUTES.get(style)
+    if not r or r.engine != "lemo_opuscar" or not r.theme:
+        return ""
+    path = LEMO_STYLES / r.theme / "STYLE.md"
+    try:
+        return path.read_text(encoding="utf-8")[:2500].strip()
+    except OSError:
+        return ""
+
+
+def _art_block(style: str) -> str:
+    text = _lemo_direction(style)
+    return f"\nArt direction (Lemo-Opuscar by Lemomo (LemoLab), CC BY-NC 4.0, used to make this film):\n{text}" if text else ""
 
 SYSTEM = (
     "You are a senior short-form video producer and scriptwriter. You write tight, spoken-style "
@@ -588,6 +608,7 @@ def write_script(
         "Use one idea per scene, 1-3 sentences each. Pick the visual that best shows each scene: "
         f"{VISUAL_GUIDE}\n{_research_block(research)}\n"
         "cover_text is the frame-0 cover: 2-5 punchy words, no hashtags."
+        f"{_art_block(style)}"
     )
     opts = {"style": style, "aspect": aspect, "mood": mood, "voice": voice, "grounding": research,
             "max_scenes": 40 if template.family == "long_form" else 12}  # fmt: skip
@@ -668,6 +689,7 @@ def script_from_text(
         "Also give cover_text: 2-5 punchy words from the script. Write the title and cover_text in the "
         "same language and script (Latin or Devanagari) as the narration.\n"
         f"SCENES:\n{numbered[:12000]}"
+        f"{_art_block(style)}"
     )
     picked: dict[int, dict[str, Any]] = {}
     raw: dict[str, Any] = {}
