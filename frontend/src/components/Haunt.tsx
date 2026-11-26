@@ -495,6 +495,11 @@ function ScrollGhosts() {
   const [s, setS] = useState({show: false, p: 0, dir: 1});
   const [orbits, setOrbits] = useState<Orbit[]>(() => (typeof window === 'undefined' ? [] : newOrbits()));
   const [gone, setGone] = useState<number[]>([]); // ghosts banished in this exorcism
+  const goneRef = useRef<number[]>([]);
+  const markGone = (g: number[]) => {
+    goneRef.current = g;
+    setGone(g);
+  };
   const [puffs, setPuffs] = useState<{id: number; x: number; y: number}[]>([]);
   const [freq] = useGhostFreq();
   const [visit, setVisit] = useState<Haunting>(() => newHaunting());
@@ -569,6 +574,7 @@ function ScrollGhosts() {
   }, [allowed, exorcised]);
   useEffect(() => {
     if (wand) {
+      goneRef.current = [];
       setGone([]);
       setOrbits(newOrbits());
       setVisit(newHaunting(true));
@@ -596,12 +602,14 @@ function ScrollGhosts() {
     puff(keyboard ? r.left + r.width / 2 : e.clientX, keyboard ? r.top + r.height / 2 : e.clientY, i);
     addBanished(1);
     const next = [...gone, i];
-    setGone(next);
+    markGone(next);
     if (next.length >= 3) finish();
   };
   const onSpell = () => {
-    if (!wand || gone.length >= 3) return;
-    const left = [0, 1, 2].filter((i) => !gone.includes(i));
+    // a recognizer started earlier calls an old onSpell, so read the ghosts banished so far from the ref
+    const done = goneRef.current;
+    if (!wand || done.length >= 3) return;
+    const left = [0, 1, 2].filter((i) => !done.includes(i));
     for (const el of document.querySelectorAll<HTMLElement>('[data-ghost]')) {
       const i = Number(el.dataset.ghost);
       if (!left.includes(i)) continue;
@@ -609,7 +617,7 @@ function ScrollGhosts() {
       puff(r.left + r.width / 2, r.top + r.height / 2, i);
     }
     addBanished(left.length);
-    setGone([0, 1, 2]);
+    markGone([0, 1, 2]);
     finish();
   };
   // lead ghost: crosses the page area along this haunting's diagonal (centre of the page while exorcising)
