@@ -48,6 +48,7 @@ analyzer/work/
 engines/openmontage/
 engines/explainroo/
 engines/clipper/
+engines/lemo_opuscar/
 publisher/social-auto-upload/
 
 # Downloaded music (recreate with: python scripts/seed_music.py)
@@ -60,6 +61,7 @@ _*.log
 
 # Smoke-test workspace
 projects/_smoke/
+projects/_lab-*/
 projects/*/qa/
 projects/*/props.json
 projects/*/explainroo/
