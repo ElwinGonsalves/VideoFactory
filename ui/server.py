@@ -444,7 +444,11 @@ def _inside(rel_path: str, root: Path, field: str) -> Path:
 
 @app.get("/api/options")
 def options() -> dict[str, Any]:
+    from ui import studio
+
+    lemo = next((e["ok"] for e in studio.engines() if e["key"] == "lemo"), False)
     return {
+        "lemo": {"available": lemo},
         "styles": sorted(ROUTES),
         "aspects": ["9:16", "16:9", "1:1"],
         "moods": ["chill", "documentary", "upbeat", "dramatic"],

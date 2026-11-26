@@ -7,14 +7,14 @@ import {api, type Job, type Onboarding, type Options, type ProjectRow} from '../
 import {platformName, titleCase} from '../lib/format';
 import {href, navigate, useApi} from '../lib/hooks';
 import {slugFromJobLog, useStudio} from '../lib/studio';
-import {FAMILIES, STYLE_INFO, styleImage, styleInfo, type StyleFamily} from '../lib/styles';
+import {FAMILIES, LEMO_CREDIT, STYLE_INFO, styleImage, styleInfo, type StyleFamily} from '../lib/styles';
 
-function StyleCard({id, selected, onPick, beats, name, line, voice, language}: {id: string; selected: boolean; onPick: () => void; beats?: string; name: string; line: string; voice: string; language: string}) {
+function StyleCard({id, selected, onPick, beats, name, line, voice, language, disabled}: {id: string; selected: boolean; onPick: () => void; beats?: string; name: string; line: string; voice: string; language: string; disabled?: boolean}) {
   const info = styleInfo(id);
   return (
     <div className="relative min-w-0">
-    <label className={cx('group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-lg border bg-lab-850 transition-[border-color,box-shadow,transform] duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pumpkin', selected ? 'border-pumpkin shadow-[0_0_0_1px_var(--color-pumpkin),0_10px_30px_-12px_rgb(255_166_77/0.55)]' : 'border-lab-600 hover:-translate-y-0.5 hover:border-lab-400')}>
-      <input type="radio" name={name} value={id} checked={selected} onChange={onPick} className="sr-only" />
+    <label className={cx('group relative flex h-full min-w-0 flex-col overflow-hidden rounded-lg border bg-lab-850 transition-[border-color,box-shadow,transform] duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-pumpkin', disabled ? 'cursor-not-allowed border-lab-600 opacity-60' : 'cursor-pointer', !disabled && (selected ? 'border-pumpkin shadow-[0_0_0_1px_var(--color-pumpkin),0_10px_30px_-12px_rgb(255_166_77/0.55)]' : 'border-lab-600 hover:-translate-y-0.5 hover:border-lab-400'))}>
+      <input type="radio" name={name} value={id} checked={selected} onChange={onPick} disabled={disabled} className="sr-only" />
       <div className="relative aspect-[4/5] overflow-hidden bg-lab-950">
         <img src={styleImage(id)} alt="" width={270} height={480} loading="lazy" className="absolute inset-0 size-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]" />
         <SpecimenTag className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] -rotate-2 bg-lab-900/90 shadow-[var(--shadow-lift)]">{info.engine}</SpecimenTag>
@@ -28,6 +28,8 @@ function StyleCard({id, selected, onPick, beats, name, line, voice, language}: {
         <span className="font-semibold leading-tight text-bone [overflow-wrap:anywhere]">{info.name}</span>
         {info.bestFor ? <span className="text-xs font-semibold text-pumpkin">Best for: {info.bestFor}</span> : null}
         <span className="text-[0.8125rem] leading-snug text-moss">{info.blurb}</span>
+        {info.credit ? <a href={LEMO_CREDIT.href} target="_blank" rel="noopener noreferrer" className="text-xs text-fog underline underline-offset-2 hover:text-bone">{LEMO_CREDIT.label}</a> : null}
+        {disabled ? <span className="text-xs text-blood">run python scripts/bootstrap.py --engines</span> : null}
         {beats ? <span title={beats} className="mt-auto pt-1 text-xs leading-snug text-fog line-clamp-2">{beats}</span> : null}
       </div>
     </label>
@@ -36,8 +38,10 @@ function StyleCard({id, selected, onPick, beats, name, line, voice, language}: {
   );
 }
 
-function StylePicker({styles, value, onChange, templates, line, voice, language}: {styles: string[]; value: string; onChange: (s: string) => void; templates: Options['templates']; line: string; voice: string; language: string}) {
+function StylePicker({styles: all, value, onChange, templates, line, voice, language, lemoOk}: {styles: string[]; value: string; onChange: (s: string) => void; templates: Options['templates']; line: string; voice: string; language: string; lemoOk: boolean}) {
   const name = useId();
+  // hidden styles duplicate a visible look; keep the current one so an old project still shows it
+  const styles = all.filter((s) => !styleInfo(s).hidden || s === value);
   const beatsOf = (s: string) => templates[s]?.beats.map((b) => b.label || b.id).join(' → ');
   // one shelf per family, so look-alike styles sit side by side and their differences are obvious
   const [tab, setTab] = useState<StyleFamily>(styleInfo(value).family);
@@ -67,12 +71,12 @@ function StylePicker({styles, value, onChange, templates, line, voice, language}
         })}
       </div>
       <p className="mb-2 text-xs text-fog">{fam.hint}</p>
-      {tab !== 'engine' ? (
+      {tab !== 'tools' ? (
         <div role="radiogroup" aria-label={`${fam.label} styles`} className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
-          {inTab.map((s) => <StyleCard key={s} id={s} name={name} selected={value === s} onPick={() => onChange(s)} beats={beatsOf(s)} line={line} voice={voice} language={language} />)}
+          {inTab.map((s) => <StyleCard key={s} id={s} name={name} selected={value === s} onPick={() => onChange(s)} beats={beatsOf(s)} line={line} voice={voice} language={language} disabled={styleInfo(s).credit && !lemoOk} />)}
         </div>
       ) : (
-        <div role="radiogroup" aria-label="Specialist engines" className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
+        <div role="radiogroup" aria-label="Tools" className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2">
           {inTab.map((s) => {
             const info = styleInfo(s);
             const on = value === s;
@@ -172,7 +176,7 @@ function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) =
           </Field>
         )}
         <NarratorFields opts={opts} style={style} language={language} setLanguage={setLanguage} voice={voice} setVoice={setVoice} line={mode === 'script' ? scriptText : ''} />
-        <StylePicker styles={opts.styles} value={style} onChange={setStyle} templates={opts.templates} line={mode === 'script' ? scriptText : ''} voice={voice} language={language} />
+        <StylePicker styles={opts.styles} value={style} onChange={setStyle} templates={opts.templates} line={mode === 'script' ? scriptText : ''} voice={voice} language={language} lemoOk={opts.lemo?.available ?? false} />
         <div className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
           <Field label="Video title" htmlFor={ids.title} optional hint="Becomes the folder name." className="@lg:col-span-2 @4xl:col-span-1">
             <Input id={ids.title} name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="AI suggests one…" />

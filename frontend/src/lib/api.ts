@@ -98,6 +98,7 @@ export type Engines = {engines: Engine[]; alive: number; total: number; required
 
 export type Template = {family: string; label: string; default_aspect: string; beats: {id: string; label: string; visuals: string[]}[]};
 export type Options = {
+  lemo: {available: boolean};
   styles: string[];
   aspects: string[];
   moods: string[];
