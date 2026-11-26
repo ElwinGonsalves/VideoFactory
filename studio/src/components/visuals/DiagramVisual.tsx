@@ -6,7 +6,7 @@ import type {VisualProps} from './common';
 import {useCurrentFrame} from 'remotion';
 
 /** Hub-and-spoke diagram: the idea in the middle, 2-6 labelled nodes drawn around it, one after another. */
-export const DiagramVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
+export const DiagramVisual: React.FC<VisualProps> = ({visual, theme, ratio, seed = 0}) => {
   const {W, H, portrait} = designSize(ratio);
   const frame = useCurrentFrame();
   const items = (visual.items?.length ? visual.items : [visual.label ?? visual.text ?? '']).filter(Boolean).slice(0, 6);
@@ -51,9 +51,9 @@ export const DiagramVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => 
         const ly = below ? ny + nodeR + 50 : ny - nodeR - 34 - (wrapLines(label, 14, 2).length - 1) * 42;
         return (
           <g key={`${label}-${i}`}>
-            <RoughDraw drawable={shapes.line(hub.x + Math.cos(a) * hub.r, hub.y + Math.sin(a) * hub.r, nx - Math.cos(a) * nodeR, ny - Math.sin(a) * nodeR, {seed: 40 + i})}
+            <RoughDraw drawable={shapes.line(hub.x + Math.cos(a) * hub.r, hub.y + Math.sin(a) * hub.r, nx - Math.cos(a) * nodeR, ny - Math.sin(a) * nodeR, {seed: seed + 40 + i})}
               color={theme.accent} width={7} delay={delay} duration={14} />
-            <RoughDraw drawable={shapes.circle(nx, ny, nodeR * 2, {seed: 50 + i})} color={theme.text} width={6} delay={delay + 8} duration={16} />
+            <RoughDraw drawable={shapes.circle(nx, ny, nodeR * 2, {seed: seed + 50 + i})} color={theme.text} width={6} delay={delay + 8} duration={16} />
             {frame >= delay + 14 ? (
               <>
                 <text x={nx} y={ny + 22} textAnchor="middle" fontFamily={theme.headingFont} fontSize={64} fontWeight={800} fill={theme.accent}>
@@ -65,7 +65,7 @@ export const DiagramVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => 
           </g>
         );
       })}
-      <RoughDraw drawable={shapes.circle(hub.x, hub.y, hub.r * 2, {seed: 61})} color={theme.text} width={8} delay={0} duration={20} />
+      <RoughDraw drawable={shapes.circle(hub.x, hub.y, hub.r * 2, {seed: seed + 61})} color={theme.text} width={8} delay={0} duration={20} />
       <IconAt Icon={HubIcon} cx={hub.x} cy={hub.y} size={hub.r * 1.1} color={theme.text} strokeWidth={1.6} />
     </Stage>
   );

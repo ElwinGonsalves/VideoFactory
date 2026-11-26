@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import shutil
 import time
@@ -121,6 +122,8 @@ def build_props(
         "showSafeZones": show_safe_zones,
         "coverText": cover_text_for(script),
         "transition": transition if transition in TRANSITIONS else "fade",
+        # per-video seed for hand-drawn wobble and layout choice: same video, same frames; other videos differ
+        "seed": int(hashlib.sha256(str(script.get("slug") or script.get("title", "")).encode()).hexdigest()[:7], 16),
     }
     if theme:
         props["theme"] = theme

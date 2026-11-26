@@ -13,7 +13,7 @@ import {StickmanVisual} from './visuals/StickmanVisual';
 import {TimelineVisual} from './visuals/TimelineVisual';
 import {Card, DrawPath, Highlight, useProgress, useSpring} from './primitives';
 
-type Props = {visual: Visual; theme: Theme; brand: Brand; ratio: AspectRatio};
+type Props = {visual: Visual; theme: Theme; brand: Brand; ratio: AspectRatio; seed?: number};
 
 const Heading: React.FC<{theme: Theme; brand: Brand; text: string; size?: number}> = ({theme, brand, text, size}) => (
   <div

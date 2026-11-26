@@ -76,6 +76,10 @@ def test_build_props_uses_audio_clock() -> None:
     assert props["durationSec"] == 4.5 and props["scenes"][-1]["end"] == 4.5
     assert props["scenes"][1]["visual"] == {"type": "headline", "heading": "b"}
     assert props["audioSrc"] == "assets/t/mixed_master.wav"
+    again = build_props(script, timing, [], aspect_ratio="16:9", caption_style="none", theme=None, asset_prefix="a")
+    other = build_props({**script, "slug": "u"}, timing, [], aspect_ratio="16:9", caption_style="none", theme=None,
+                        asset_prefix="a")  # fmt: skip
+    assert props["seed"] == again["seed"] != other["seed"] and 0 < props["seed"] < 2**28
 
 
 def test_explainroo_files_follow_the_script() -> None:

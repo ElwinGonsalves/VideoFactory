@@ -9,7 +9,7 @@ import type {VisualProps} from './common';
  * Whiteboard / headline art: a big hand-drawn icon in a rough circle, a title, and up to 4 labels
  * that draw on one after another (visual.draw_cues or visual.items).
  */
-export const SketchVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
+export const SketchVisual: React.FC<VisualProps> = ({visual, theme, ratio, seed = 0}) => {
   const {W, H, portrait} = designSize(ratio);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -27,12 +27,12 @@ export const SketchVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
         <Lines x={portrait ? W / 2 : cx} y={portrait ? 100 : 110} lines={titleLines} size={portrait ? 68 : 64}
           fill={theme.text} font={theme.headingFont} anchor="middle" />
       ) : null}
-      <RoughDraw drawable={shapes.circle(cx, cy, circleD, {strokeWidth: 6})} color={theme.text} width={7} delay={2} duration={26} />
-      <RoughDraw drawable={shapes.circle(cx, cy, circleD - 34, {seed: 21, roughness: 2})} color={theme.accent} width={5} delay={10} duration={26} />
+      <RoughDraw drawable={shapes.circle(cx, cy, circleD, {strokeWidth: 6, seed: seed + 11})} color={theme.text} width={7} delay={2} duration={26} />
+      <RoughDraw drawable={shapes.circle(cx, cy, circleD - 34, {seed: seed + 21, roughness: 2})} color={theme.accent} width={5} delay={10} duration={26} />
       <g transform={`translate(${cx} ${cy}) scale(${0.6 + 0.4 * pop}) translate(${-cx} ${-cy})`} opacity={pop}>
         <IconAt Icon={Icon} cx={cx} cy={cy} size={circleD * 0.5} color={theme.text} strokeWidth={1.5} />
       </g>
-      <RoughDraw drawable={shapes.line(cx - circleD * 0.45, cy + circleD / 2 + 30, cx + circleD * 0.45, cy + circleD / 2 + 30, {seed: 9})}
+      <RoughDraw drawable={shapes.line(cx - circleD * 0.45, cy + circleD / 2 + 30, cx + circleD * 0.45, cy + circleD / 2 + 30, {seed: seed + 9})}
         color={theme.accent} width={8} delay={24} duration={16} />
       {labels.map((label, i) => {
         const delay = 30 + i * 16;
@@ -43,8 +43,8 @@ export const SketchVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
         const shown = frame >= delay + 8;
         return (
           <g key={`${label}-${i}`}>
-            <RoughDraw drawable={shapes.rect(x, y, boxW, boxH, {seed: 13 + i})} color={theme.text} width={5} delay={delay} duration={18} />
-            <RoughDraw drawable={shapes.arrow(x - 56, y + boxH / 2, x - 8, y + boxH / 2, {seed: 30 + i})}
+            <RoughDraw drawable={shapes.rect(x, y, boxW, boxH, {seed: seed + 13 + i})} color={theme.text} width={5} delay={delay} duration={18} />
+            <RoughDraw drawable={shapes.arrow(x - 56, y + boxH / 2, x - 8, y + boxH / 2, {seed: seed + 30 + i})}
               color={theme.accent} width={6} delay={delay + 6} duration={10} />
             {shown ? (
               <Lines x={x + boxW / 2} y={y + boxH / 2 + 15} lines={[wrapLines(label, 30, 1)[0]]} size={44}

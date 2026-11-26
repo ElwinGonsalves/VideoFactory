@@ -4,7 +4,8 @@ import {isPortrait} from '../../format';
 import type {Theme} from '../../theme';
 import type {AspectRatio, Brand, Visual} from '../../types';
 
-export type VisualProps = {visual: Visual; theme: Theme; brand: Brand; ratio: AspectRatio};
+/** seed: video seed + scene index offset (0 = the original fixed wobble and layout). */
+export type VisualProps = {visual: Visual; theme: Theme; brand: Brand; ratio: AspectRatio; seed?: number};
 
 /** Design size of every concrete visual: tall for 9:16, wide otherwise. Scaled to fill the scene area. */
 export const designSize = (ratio: AspectRatio): {W: number; H: number; portrait: boolean} =>
