@@ -21,10 +21,10 @@ from manim import (
     YELLOW,
     Arrow,
     Axes,
-    BarChart,
     Create,
     FadeIn,
     FadeOut,
+    Rectangle,
     RoundedRectangle,
     Scene,
     Text,
@@ -34,6 +34,9 @@ from manim import (
 )
 
 config.background_color = "#0f172a"
+# `-r 1080,1920` keeps the landscape frame width, which shrinks everything in a tall video; fix the height.
+config.frame_height = 8.0
+config.frame_width = 8.0 * config.pixel_width / config.pixel_height
 
 
 class ConceptGraph(Scene):
@@ -84,11 +87,16 @@ def _body(v: dict) -> VGroup | None:
     if kind == "chart" and v.get("data"):
         data = [d for d in v["data"][:6] if isinstance(d.get("value"), (int, float))]
         if data:
+            # Drawn by hand: manim's BarChart/Axes number labels need a LaTeX install.
             top = max(d["value"] for d in data) or 1
-            chart = BarChart([d["value"] for d in data], bar_names=[str(d.get("label", ""))[:10] for d in data],
-                             y_range=[0, top * 1.2, top * 1.2 / 4], x_length=5, y_length=3.5,
-                             bar_colors=[TEAL, BLUE, YELLOW])  # fmt: skip
-            return VGroup(chart)
+            bars = []
+            for k, d in enumerate(data):
+                bar = Rectangle(width=0.7, height=max(0.05, 3.2 * d["value"] / top), color=(TEAL, BLUE, YELLOW)[k % 3],
+                                fill_opacity=0.85)  # fmt: skip
+                value = Text(f"{d['value']:g}", font_size=22).next_to(bar, UP, buff=0.1)
+                label = Text(str(d.get("label", ""))[:10], font_size=22).next_to(bar, DOWN, buff=0.15)
+                bars.append(VGroup(bar, value, label))
+            return VGroup(*bars).arrange(RIGHT, buff=0.35, aligned_edge=DOWN)
     if kind in ("stat", "counter") and v.get("value") not in (None, ""):
         big = Text(str(v["value"])[:12], color=YELLOW, font_size=120, weight=BOLD)
         return VGroup(big, _text(v.get("label", ""), 32).next_to(big, DOWN, buff=0.4))
@@ -119,7 +127,8 @@ class ScriptScenes(Scene):
             body = _body(v)
             parts = [Write(title)]
             if body:
-                _fit(body, max_h=config.frame_height * 0.5).next_to(title, DOWN, buff=0.7)
+                # Burned captions sit at ~74% height, so the body ends above them.
+                _fit(body, 0.8, max_h=config.frame_height * 0.38).next_to(title, DOWN, buff=0.6)
                 parts.append(FadeIn(body, shift=UP * 0.2))
             intro, outro = min(1.2, dur * 0.35), min(0.3, dur * 0.1)
             self.play(*parts, run_time=intro)
