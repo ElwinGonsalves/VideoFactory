@@ -37,7 +37,7 @@ export const ThemedVideo: React.FC<VideoProps & {themeId: ThemeId}> = (props) =>
                   <Sequence key={`${i}-${scene.start}`} from={from} durationInFrames={frames}>
                     {/* Scene 0 never fades in, so frame 0 is a finished, high-contrast image. */}
                     <Transition style={transition} frames={frames} enter={i > 0}>
-                      <SceneView visual={scene.visual} theme={theme} brand={brand} ratio={aspectRatio} seed={(props.seed ?? 0) + i * 97} />
+                      <SceneView visual={scene.visual} theme={theme} brand={brand} ratio={aspectRatio} seed={(props.seed ?? 0) + i * 97 + (theme.background === 'notebook' ? 1 : 0)} />
                     </Transition>
                   </Sequence>
                 );

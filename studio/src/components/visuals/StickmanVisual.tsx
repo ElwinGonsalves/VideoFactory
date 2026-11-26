@@ -27,13 +27,13 @@ const end = (x: number, y: number, len: number, deg: number): [number, number] =
 };
 
 /** Hand-drawn stick figure with a pose and an optional speech bubble (visual.pose, visual.bubble). */
-export const StickmanVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
+export const StickmanVisual: React.FC<VisualProps> = ({visual, theme, ratio, seed = 0}) => {
   const {W, H, portrait} = designSize(ratio);
   const frame = useCurrentFrame();
   const pose = POSES[visual.pose ?? 'idle'] ?? POSES.idle;
   const t = interpolate(frame, [0, 10], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const energy = visual.pose === 'panic' ? 5 : visual.pose === 'run' ? 8 : 2.5;
-  const wob = Math.sin(frame / (visual.pose === 'panic' ? 1.6 : 4)) * energy;
+  const wob = Math.sin((frame + seed) / (visual.pose === 'panic' ? 1.6 : 4)) * energy;
   const bounce = visual.pose === 'celebrate' ? -Math.abs(Math.sin(frame / 5)) * 40 : visual.pose === 'run' ? Math.sin(frame / 3) * 10 : Math.sin(frame / 12) * 4;
   const s = portrait ? 1 : 0.78;
   const hip: [number, number] = [portrait ? W / 2 : W * 0.62, (portrait ? 880 : 640) + bounce * s];
@@ -52,12 +52,12 @@ export const StickmanVisual: React.FC<VisualProps> = ({visual, theme, ratio}) =>
   const ll = limb(hip, pose.ll, 110, 105, idle.ll, 0);
   const rl = limb(hip, pose.rl, 110, 105, idle.rl, 0);
   const groundY = (portrait ? 880 : 640) + (110 + 105) * s + 12;
-  const draw = (pts: [number, number][], seed: number, delay: number) => (
+  const draw = (pts: [number, number][], id: number, delay: number) => (
     <RoughDraw
-      key={seed}
+      key={id}
       drawable={[
-        shapes.line(pts[0][0], pts[0][1], pts[1][0], pts[1][1], {seed}),
-        shapes.line(pts[1][0], pts[1][1], pts[2][0], pts[2][1], {seed: seed + 1}),
+        shapes.line(pts[0][0], pts[0][1], pts[1][0], pts[1][1], {seed: seed + id}),
+        shapes.line(pts[1][0], pts[1][1], pts[2][0], pts[2][1], {seed: seed + id + 1}),
       ]}
       color={theme.text}
       width={12}
@@ -73,20 +73,20 @@ export const StickmanVisual: React.FC<VisualProps> = ({visual, theme, ratio}) =>
   const bLines = wrapLines(bubble, portrait ? 26 : 24, 3);
   return (
     <Stage ratio={ratio}>
-      <RoughDraw drawable={shapes.line(portrait ? 120 : W * 0.4, groundY, portrait ? W - 120 : W * 0.88, groundY, {seed: 3})} color={theme.muted} width={6} delay={0} duration={14} />
-      <RoughDraw drawable={shapes.circle(head[0], head[1], 132 * s, {seed: 14})} color={theme.text} width={12} delay={0} duration={10} />
+      <RoughDraw drawable={shapes.line(portrait ? 120 : W * 0.4, groundY, portrait ? W - 120 : W * 0.88, groundY, {seed: seed + 3})} color={theme.muted} width={6} delay={0} duration={14} />
+      <RoughDraw drawable={shapes.circle(head[0], head[1], 132 * s, {seed: seed + 14})} color={theme.text} width={12} delay={0} duration={10} />
       <circle cx={head[0] - 18 * s} cy={head[1] - 6 * s} r={7 * s} fill={theme.text} />
       <circle cx={head[0] + 18 * s} cy={head[1] - 6 * s} r={7 * s} fill={theme.text} />
       <path d={`M${head[0] - 20 * s} ${head[1] + 24 * s} Q${head[0]} ${head[1] + (visual.pose === 'panic' ? 8 : 40) * s} ${head[0] + 20 * s} ${head[1] + 24 * s}`} stroke={theme.text} strokeWidth={7} fill="none" strokeLinecap="round" />
-      <RoughDraw drawable={shapes.line(neck[0], neck[1], hip[0], hip[1], {seed: 2})} color={theme.text} width={12} delay={4} duration={8} />
+      <RoughDraw drawable={shapes.line(neck[0], neck[1], hip[0], hip[1], {seed: seed + 2})} color={theme.text} width={12} delay={4} duration={8} />
       {draw(la, 20, 6)}
       {draw(ra, 30, 8)}
       {draw(ll, 40, 10)}
       {draw(rl, 50, 12)}
       {bubble ? (
         <g>
-          <RoughDraw drawable={shapes.rect(bx, by, bw, bh, {seed: 77})} color={theme.text} width={7} delay={14} duration={14} />
-          <RoughDraw drawable={[shapes.line(bx + bw * 0.5, by + bh, head[0] + 20, head[1] - 90 * s, {seed: 78}), shapes.line(bx + bw * 0.5 + 60, by + bh, head[0] + 20, head[1] - 90 * s, {seed: 79})]}
+          <RoughDraw drawable={shapes.rect(bx, by, bw, bh, {seed: seed + 77})} color={theme.text} width={7} delay={14} duration={14} />
+          <RoughDraw drawable={[shapes.line(bx + bw * 0.5, by + bh, head[0] + 20, head[1] - 90 * s, {seed: seed + 78}), shapes.line(bx + bw * 0.5 + 60, by + bh, head[0] + 20, head[1] - 90 * s, {seed: seed + 79})]}
             color={theme.text} width={7} delay={20} duration={8} />
           {frame >= 22 ? <Lines x={bx + bw / 2} y={by + bh / 2 - ((bLines.length - 1) * 56 * 1.15) / 2 + 18} lines={bLines} size={56} fill={theme.text} font={theme.font} weight={700} /> : null}
         </g>
