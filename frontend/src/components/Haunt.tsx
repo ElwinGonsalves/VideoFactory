@@ -58,14 +58,31 @@ export function BatShape({className}: {className?: string}) {
   );
 }
 
-export function GhostShape({className, look = 0}: {className?: string; look?: number}) {
+/** 0: classic sheet, 1: round with a wavy hem, 2: arms raised. */
+export type GhostKind = 0 | 1 | 2;
+const GHOST_BODY: Record<GhostKind, string> = {
+  0: 'M20 2C9.5 2 4 10 4 19.5V44l5.3-4.2 5.4 4.2 5.3-4.2 5.3 4.2 5.4-4.2L36 44V19.5C36 10 30.5 2 20 2Z',
+  1: 'M20 3C10 3 5 11 5 21V42c2.5 3 5 3 7.5 0s5-3 7.5 0 5 3 7.5 0 5-3 7.5 0V21C35 11 30 3 20 3Z',
+  2: 'M20 2C11 2 7 9 7 18v6l-5 6 5-1v15l4.3-3 4.3 3 4.4-3 4.3 3 4.4-3 4.3 3V29l5 1-5-6v-6C33 9 29 2 20 2Z',
+};
+export function GhostShape({className, look = 0, kind = 0}: {className?: string; look?: number; kind?: GhostKind}) {
   return (
     <svg viewBox="0 0 40 48" className={className} aria-hidden>
-      <path className="ghost-body" d="M20 2C9.5 2 4 10 4 19.5V44l5.3-4.2 5.4 4.2 5.3-4.2 5.3 4.2 5.4-4.2L36 44V19.5C36 10 30.5 2 20 2Z" />
+      <path className="ghost-body" d={GHOST_BODY[kind]} />
       <g style={{transform: `translateY(${look}px)`, transition: 'transform 200ms'}}>
-        <ellipse cx="14.5" cy="19" rx="2.6" ry="3.6" className="ghost-eye" />
-        <ellipse cx="25.5" cy="19" rx="2.6" ry="3.6" className="ghost-eye" />
-        <ellipse cx="20" cy="28.5" rx="2.4" ry="3" className="ghost-eye" />
+        {kind === 2 ? (
+          <>
+            <ellipse cx="15" cy="18" rx="2.2" ry="3.2" transform="rotate(-15 15 18)" className="ghost-eye" />
+            <ellipse cx="25" cy="18" rx="2.2" ry="3.2" transform="rotate(15 25 18)" className="ghost-eye" />
+            <path d="M15.5 27q4.5 3.5 9 0" fill="none" stroke="#0a0f0c" strokeWidth="1.8" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <ellipse cx="14.5" cy="19" rx={kind === 1 ? 2.2 : 2.6} ry={kind === 1 ? 2.2 : 3.6} className="ghost-eye" />
+            <ellipse cx="25.5" cy="19" rx={kind === 1 ? 2.2 : 2.6} ry={kind === 1 ? 2.2 : 3.6} className="ghost-eye" />
+            <ellipse cx="20" cy={kind === 1 ? 27.5 : 28.5} rx={kind === 1 ? 3.2 : 2.4} ry={kind === 1 ? 3.8 : 3} className="ghost-eye" />
+          </>
+        )}
       </g>
     </svg>
   );
@@ -361,31 +378,53 @@ export function useGhostFreq(): [GhostFreq, (v: GhostFreq) => void] {
 
 /** A haunting: picked fresh each time ghosts appear, so no two visits look alike. */
 type Path4 = 'tl-br' | 'tr-bl' | 'bl-tr' | 'br-tl';
-type Haunting = {path: Path4; count: number; size: number; opacity: number; sway: number};
-const newHaunting = (forceAll = false): Haunting => {
+type Look = {kind: GhostKind; tint: string};
+const TINTS = ['', 'ghost-lav', 'ghost-moss'];
+const newLook = (): Look => ({kind: Math.floor(Math.random() * 3) as GhostKind, tint: TINTS[Math.floor(Math.random() * TINTS.length)]});
+type Haunting = {path: Path4; count: number; size: number; opacity: number; sway: number; look: Look};
+const newHaunting = (exorcism = false): Haunting => {
   const r = Math.random();
   return {
     path: (['tl-br', 'tr-bl', 'bl-tr', 'br-tl'] as const)[Math.floor(Math.random() * 4)],
-    count: forceAll ? 3 : r < 0.6 ? 1 : r < 0.9 ? 2 : 3, // usually a lone ghost
+    // a visit is often a lone ghost, sometimes a small crowd; an exorcism gathers 4 to 7
+    count: exorcism ? 4 + Math.floor(Math.random() * 4) : r < 0.35 ? 1 : r < 0.65 ? 2 : r < 0.85 ? 3 : r < 0.95 ? 4 : 5,
     size: rand(0.75, 1.1),
     opacity: rand(0.5, 0.78),
     sway: rand(6, 16) * (Math.random() > 0.5 ? 1 : -1),
+    look: newLook(),
   };
 };
 
-// fy: where the orbit's centre sits between the header and the ghost floor (0 top, 1 bottom)
-type Orbit = {cx: number; fy: number; r: number; dur: number; dir: 1 | -1; phase: number};
-const newOrbits = (): Orbit[] => {
-  const w = window.innerWidth;
-  return [0, 1].map((i) => ({
-    cx: (i === 0 ? rand(0.3, 0.5) : rand(0.6, 0.8)) * w,
-    fy: rand(0.1, 0.9),
-    r: rand(70, 130),
-    dur: rand(3.2, 4.6),
-    dir: Math.random() > 0.5 ? 1 : -1,
-    phase: rand(0, 360),
-  }));
-};
+// a companion ghost: its own look, size, path (a loop or a wander) and timing
+// fx: centre across the page (0 left, 1 right); fy: between the header and the ghost floor (0 top, 1 bottom)
+type Orbit = {fx: number; fy: number; rx: number; ry: number; wander: boolean; pts: [number, number][]; dur: number; delay: number; size: number; look: Look};
+const newOrbits = (n: number): Orbit[] =>
+  Array.from({length: n}, (_, i) => {
+    const rx = rand(40, 140);
+    const ry = rand(30, 110);
+    const wander = Math.random() < 0.45;
+    const dir = Math.random() > 0.5 ? 1 : -1;
+    const phase = rand(0, Math.PI * 2);
+    // loop: 13 points round an ellipse; wander: 5 random points it drifts between and back
+    const pts: [number, number][] = wander
+      ? Array.from({length: 5}, () => [rand(-1, 1), rand(-1, 1)])
+      : Array.from({length: 13}, (_, k) => {
+          const a = phase + (dir * k * Math.PI * 2) / 12;
+          return [Math.cos(a), Math.sin(a)];
+        });
+    return {
+      fx: Math.min(1, Math.max(0, (i + rand(0.15, 0.85)) / n)), // spread across the page, one band each
+      fy: rand(0.05, 0.95),
+      rx,
+      ry,
+      wander,
+      pts,
+      dur: rand(5, 11),
+      delay: rand(0, 0.9),
+      size: rand(0.65, 1.3),
+      look: newLook(),
+    };
+  });
 
 // lifetime count of banished ghosts
 const BANISHED_KEY = 'vf-banished';
@@ -513,7 +552,7 @@ function ScrollGhosts() {
   const clickable = wand && !spellMode;
   const {toast} = useStudio();
   const [s, setS] = useState({show: false, p: 0, dir: 1});
-  const [orbits, setOrbits] = useState<Orbit[]>(() => (typeof window === 'undefined' ? [] : newOrbits()));
+  const [orbits, setOrbits] = useState<Orbit[]>([]);
   const [gone, setGone] = useState<number[]>([]); // ghosts banished in this exorcism
   const goneRef = useRef<number[]>([]);
   const markGone = (g: number[]) => {
@@ -539,6 +578,10 @@ function ScrollGhosts() {
   }, [wand, spellMode, allowed, exorcised]);
   const [freq] = useGhostFreq();
   const [visit, setVisit] = useState<Haunting>(() => newHaunting());
+  const wandOn = useRef(false); // scrolling mid-exorcism must not swap the ghosts being banished
+  useEffect(() => {
+    wandOn.current = wand;
+  }, [wand]);
   useEffect(() => {
     if (!allowed || exorcised || freq === 'off') return;
     const f = FREQ[freq];
@@ -548,6 +591,7 @@ function ScrollGhosts() {
     let decided: boolean | null = null; // does this session get a ghost? decided once per session
     let quietUntil = 0; // cooldown after a visit
     const on = () => {
+      if (wandOn.current) return;
       const dy = window.scrollY - y;
       y = window.scrollY;
       if (Math.abs(dy) < 1) return;
@@ -561,8 +605,9 @@ function ScrollGhosts() {
       if (decided === null && travelled >= f.minScroll) {
         decided = Date.now() >= quietUntil && Math.random() < f.chance;
         if (decided) {
-          setVisit(newHaunting());
-          setOrbits(newOrbits());
+          const h = newHaunting();
+          setVisit(h);
+          setOrbits(newOrbits(h.count - 1));
           quietUntil = Date.now() + rand(f.cooldown[0], f.cooldown[1]);
         }
       }
@@ -612,8 +657,9 @@ function ScrollGhosts() {
     if (wand) {
       goneRef.current = [];
       setGone([]);
-      setOrbits(newOrbits());
-      setVisit(newHaunting(true));
+      const h = newHaunting(true);
+      setVisit(h);
+      setOrbits(newOrbits(h.count - 1));
     }
   }, [wand]);
   if (!allowed || exorcised) return null;
@@ -639,21 +685,24 @@ function ScrollGhosts() {
     addBanished(1);
     const next = [...gone, i];
     markGone(next);
-    if (next.length >= 3) finish();
+    if (next.length >= visit.count) finish();
   };
   const onSpell = () => {
     // a recognizer started earlier calls an old onSpell, so read the ghosts banished so far from the ref
     const done = goneRef.current;
-    if (!wand || done.length >= 3) return;
-    const left = [0, 1, 2].filter((i) => !done.includes(i));
+    // and the ghosts still on screen from the DOM, which is current even when this closure is not
+    if (!wand) return;
+    const left: number[] = [];
     for (const el of document.querySelectorAll<HTMLElement>('[data-ghost]')) {
       const i = Number(el.dataset.ghost);
-      if (!left.includes(i)) continue;
+      if (done.includes(i) || left.includes(i)) continue;
+      left.push(i);
       const r = el.getBoundingClientRect();
       puff(r.left + r.width / 2, r.top + r.height / 2, i);
     }
+    if (!left.length) return;
     addBanished(left.length);
-    markGone([0, 1, 2]);
+    markGone([...done, ...left]);
     finish();
   };
   // lead ghost: crosses the page area along this haunting's diagonal (centre of the page while exorcising)
@@ -668,9 +717,13 @@ function ScrollGhosts() {
     left: `calc(var(--vf-sb, 0px) + 24px + ${px} * (100vw - var(--vf-sb, 0px) - 120px))`,
     top: 84 + py * Math.max(0, gf - 148), // 64px: the ghost's height plus its bob
   };
-  const companions = (wand ? orbits : orbits.slice(0, Math.max(0, visit.count - 1))).map((o) => {
-    const r = Math.min(o.r, Math.max(24, (gf - 124) / 2)); // 124: header plus a ghost's height above and below
-    return {...o, r, cy: 84 + r + 20 + o.fy * Math.max(0, gf - 124 - 2 * r)};
+  // companions: each path's box (centre ± rx/ry, plus 28px of ghost) stays inside the page area and above the floor
+  const sb = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vf-sb')) || 0;
+  const pageW = window.innerWidth - sb - 56;
+  const companions = orbits.slice(0, Math.max(0, visit.count - 1)).map((o) => {
+    const rx = Math.min(o.rx, Math.max(0, pageW / 2));
+    const ry = Math.min(o.ry, Math.max(0, (gf - 140) / 2));
+    return {...o, rx, ry, cx: sb + 28 + rx + o.fx * Math.max(0, pageW - 2 * rx), cy: 112 + ry + o.fy * Math.max(0, gf - 140 - 2 * ry)};
   });
   const ghostBtn = 'pointer-events-auto rounded-full outline-none focus-visible:outline-2 focus-visible:outline-ghost';
   return (
@@ -692,29 +745,28 @@ function ScrollGhosts() {
             exit={{opacity: 0, scale: gone.includes(0) ? 1.8 : 0.85, transition: {duration: 0.35}}}
             transition={{type: 'spring', stiffness: 160, damping: 22, opacity: {duration: 0.2}}}
           >
-            <div className="ghost-bob"><GhostShape className="ghost h-14 w-12" look={wand ? 0 : (fromTop ? 1 : -1) * 2.5} /></div>
+            <div className="ghost-bob"><GhostShape className={cx('ghost h-14 w-12', visit.look.tint)} kind={visit.look.kind} look={wand ? 0 : (fromTop ? 1 : -1) * 2.5} /></div>
           </motion.button>
         ) : null}
         {visible
           ? companions.map((o, k) =>
               gone.includes(k + 1) ? null : (
-                <motion.div key={`orbit-${k}`} className="absolute" style={{left: o.cx, top: o.cy, width: 0, height: 0}} initial={{opacity: 0}} animate={{opacity: wand ? 1 : visit.opacity}} exit={{opacity: 0, transition: {duration: 0.35}}}>
-                  <motion.div className="absolute" style={{width: 0, height: 0}} initial={{rotate: o.phase}} animate={{rotate: o.phase + 360 * o.dir}} transition={{duration: o.dur, ease: 'linear', repeat: Infinity}}>
-                    <motion.button
-                      type="button"
-                      tabIndex={clickable ? 0 : -1}
-                      aria-hidden={!clickable}
-                      aria-label="Banish this ghost"
-                      data-ghost={k + 1}
-                      onClick={(e) => banish(k + 1, e)}
-                      className={cx('absolute -mt-5 -ml-4', clickable ? ghostBtn : 'pointer-events-none')}
-                      style={{left: o.r}}
-                      animate={{rotate: -(o.phase + 360 * o.dir)}}
-                      transition={{duration: o.dur, ease: 'linear', repeat: Infinity}}
-                    >
-                      <GhostShape className="ghost h-10 w-8 opacity-80" />
-                    </motion.button>
-                  </motion.div>
+                <motion.div key={`orbit-${k}`} className="absolute" style={{left: o.cx, top: o.cy, width: 0, height: 0}} initial={{opacity: 0}} animate={{opacity: wand ? 1 : visit.opacity}} exit={{opacity: 0, transition: {duration: 0.35}}} transition={{duration: 0.4, delay: o.delay}}>
+                  <motion.button
+                    type="button"
+                    tabIndex={clickable ? 0 : -1}
+                    aria-hidden={!clickable}
+                    aria-label="Banish this ghost"
+                    data-ghost={k + 1}
+                    onClick={(e) => banish(k + 1, e)}
+                    className={cx('absolute -mt-5 -ml-4', clickable ? ghostBtn : 'pointer-events-none')}
+                    style={{scale: wand ? Math.max(o.size, 0.9) : o.size}}
+                    initial={{x: o.pts[0][0] * o.rx, y: o.pts[0][1] * o.ry}}
+                    animate={{x: o.pts.map(([x]) => x * o.rx), y: o.pts.map(([, y]) => y * o.ry)}}
+                    transition={{duration: o.dur, delay: o.delay, repeat: Infinity, ease: o.wander ? 'easeInOut' : 'linear', repeatType: o.wander ? 'mirror' : 'loop'}}
+                  >
+                    <GhostShape className={cx('ghost h-10 w-8 opacity-80', o.look.tint)} kind={o.look.kind} />
+                  </motion.button>
                 </motion.div>
               ),
             )
@@ -724,7 +776,7 @@ function ScrollGhosts() {
       {/* the panel sits at the bottom (above the phone nav) and its top is the ghosts' floor, so it never covers them */}
       {wand ? (
         <div ref={panel} className="pointer-events-none absolute inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] flex justify-center px-3 md:bottom-6 md:left-[var(--vf-sb,0px)]">
-          {spellMode ? <SpellCard left={3 - gone.length} onSpell={onSpell} /> : <WandBar left={3 - gone.length} />}
+          {spellMode ? <SpellCard left={visit.count - gone.length} onSpell={onSpell} /> : <WandBar left={visit.count - gone.length} />}
         </div>
       ) : null}
       {puffs.map((pf) => (

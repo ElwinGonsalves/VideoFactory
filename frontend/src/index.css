@@ -128,6 +128,9 @@ p { text-wrap: pretty; }
 .ghost { overflow: visible; filter: drop-shadow(0 0 10px rgb(236 242 232 / 0.35)) drop-shadow(0 6px 14px rgb(0 0 0 / 0.5)); }
 .ghost .ghost-body { fill: #ecf2e8; fill-opacity: 0.94; }
 .ghost .ghost-eye { fill: #0a0f0c; }
+/* randomised ghost tints (Haunt.tsx newLook): lavender and moss ectoplasm beside the bone default */
+.ghost.ghost-lav .ghost-body { fill: #e4dcff; }
+.ghost.ghost-moss .ghost-body { fill: #dcf5e2; }
 .ghost-bob { animation: bob 2.4s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 
