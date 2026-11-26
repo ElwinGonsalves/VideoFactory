@@ -10,7 +10,10 @@ from pipeline.router import ROUTES
 from ui import studio
 
 LEMO_ROUTES = {k: r for k, r in ROUTES.items() if k.startswith("lemo_")}
-TIMING = {"total_duration_sec": 9.5, "scenes": [{"start": 0.0, "end": 3.0}, {"start": 3.0, "end": 6.0}, {"start": 6.0, "end": 9.5}]}
+TIMING = {
+    "total_duration_sec": 9.5,
+    "scenes": [{"start": 0.0, "end": 3.0}, {"start": 3.0, "end": 6.0}, {"start": 6.0, "end": 9.5}],
+}
 SCRIPT = {
     "title": "Old film",
     "slug": "lab-a",
@@ -57,7 +60,9 @@ def test_lemo_direction_is_runtime_only_and_capped(monkeypatch, tmp_path: Path) 
 def test_headless_shell_must_match_the_playwright_revision(monkeypatch, tmp_path: Path) -> None:
     pw = tmp_path / "lemo" / "node_modules" / "playwright-core"
     pw.mkdir(parents=True)
-    (pw / "browsers.json").write_text('{"browsers": [{"name": "chromium-headless-shell", "revision": "1243"}]}', encoding="utf-8")
+    (pw / "browsers.json").write_text(
+        '{"browsers": [{"name": "chromium-headless-shell", "revision": "1243"}]}', encoding="utf-8"
+    )
     monkeypatch.setattr(lemo, "LEMO", tmp_path / "lemo")
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(tmp_path / "browsers"))
     assert not lemo.headless_shell()  # bootstrap's check=False install failed

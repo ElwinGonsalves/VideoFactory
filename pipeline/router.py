@@ -42,8 +42,18 @@ ROUTES: dict[str, Route] = {
     **{
         f"lemo_{slug.replace('-', '_')}": Route("lemo_opuscar", None, "phrase_box", theme=slug)
         for slug in (
-            "oscilloscope-math", "transit-map", "newsreel", "chalkboard", "watercolor", "risograph",
-            "woodcut", "shadow-puppet", "pop-art", "neon-tubes", "ascii-crt", "pixel-rpg",
+            "oscilloscope-math",
+            "transit-map",
+            "newsreel",
+            "chalkboard",
+            "watercolor",
+            "risograph",
+            "woodcut",
+            "shadow-puppet",
+            "pop-art",
+            "neon-tubes",
+            "ascii-crt",
+            "pixel-rpg",
         )
     },  # fmt: skip
 }

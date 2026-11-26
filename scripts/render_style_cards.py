@@ -75,7 +75,9 @@ def lemo_cards() -> int:
             if route.engine != "lemo_opuscar":
                 continue
             look = lemo.look_id(route.theme or style)
-            film = lemo.build_film(LEMO_SAMPLE, {"total_duration_sec": 4, "scenes": [{"start": 0, "end": 4}]}, [], look, 7, 1080, 1920)
+            film = lemo.build_film(
+                LEMO_SAMPLE, {"total_duration_sec": 4, "scenes": [{"start": 0, "end": 4}]}, [], look, 7, 1080, 1920
+            )
             page = lemo._page(work / look, film)
             [still] = lemo.stills(page, [2.5], work / look / "out")
             dest = OUT / f"{style}.webp"

@@ -43,7 +43,12 @@ def _lemo_direction(style: str) -> str:
 
 def _art_block(style: str) -> str:
     text = _lemo_direction(style)
-    return f"\nArt direction (Lemo-Opuscar by Lemomo (LemoLab), CC BY-NC 4.0, used to make this film):\n{text}" if text else ""
+    return (
+        f"\nArt direction (Lemo-Opuscar by Lemomo (LemoLab), CC BY-NC 4.0, used to make this film):\n{text}"
+        if text
+        else ""
+    )
+
 
 SYSTEM = (
     "You are a senior short-form video producer and scriptwriter. You write tight, spoken-style "

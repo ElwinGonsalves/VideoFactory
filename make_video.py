@@ -253,7 +253,9 @@ def produce(
             aspect=aspect,
             script=script,
             run_dir=run_dir,
-            theme=r.look if r.engine == "lemo_opuscar" else (r.theme or r.look),  # lemo themes are look slugs, not Remotion themes
+            theme=r.look
+            if r.engine == "lemo_opuscar"
+            else (r.theme or r.look),  # lemo themes are look slugs, not Remotion themes
         )
     except Exception as exc:  # noqa: BLE001 - a missing thumbnail must not lose a finished render
         print(f"      thumbnail failed: {str(exc)[:200]}", flush=True)
