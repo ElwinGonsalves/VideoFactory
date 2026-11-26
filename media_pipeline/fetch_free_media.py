@@ -218,6 +218,40 @@ def fetch(
     return got
 
 
+def fetch_scene_media(script: dict[str, Any], media_dir: Path, slug: str) -> list[Record]:
+    """Give each scene with a `media_query` (and no visual) or an `image` visual without `src` an archive photo.
+
+    Fetches 4 candidates per query and picks one by a hash of (slug, scene index), so the same query gives
+    different photos in different videos. Scenes are updated in place; media/attribution.json ends up
+    listing only the files a scene uses. A failed search leaves the scene as it was.
+    """
+    credits: list[Record] = []
+    for i, scene in enumerate(script.get("scenes", [])):
+        v = scene.get("visual") or {}
+        if v and not (v.get("type") == "image" and not v.get("src")):
+            continue
+        query = scene.get("media_query") or v.get("query") or v.get("heading") or ""
+        if not query:
+            continue
+        got = fetch(query, media_dir, count=4, media_type="image")
+        if not got:
+            continue
+        item = got[int(sha256_text(f"{slug}:{i}"), 16) % len(got)]
+        credits.append(item)
+        scene["visual"] = {
+            **v,
+            "type": "image",
+            "src": f"assets/{slug}/media/{Path(item['file']).name}",
+            "heading": v.get("heading") or scene.get("heading", ""),
+            "credit": f"{item.get('author', '')} / {item.get('license', '')}",
+        }
+    attr_path = media_dir / "attribution.json"
+    if attr_path.exists():
+        used = {Path(str((s.get("visual") or {}).get("src", ""))).name for s in script.get("scenes", [])}
+        write_json(attr_path, [e for e in read_json(attr_path) if Path(e.get("file", "")).name in used])
+    return credits
+
+
 def make_textures(size: int = 1080) -> list[Path]:
     """Offline reusable backgrounds: paper grain, grid, chalkboard."""
     import numpy as np

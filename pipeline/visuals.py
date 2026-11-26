@@ -88,6 +88,8 @@ def ensure_concrete(visual: dict[str, Any], narration: str, look: str = "concept
     """Return a visual that draws something. Concrete visuals pass through (an icon is added where useful)."""
     v = dict(visual)
     kind = v.get("type", "headline")
+    if kind == "image" and not v.get("src"):  # no photo was found: draw the look's concrete type instead
+        kind = "headline"
     heading = v.get("heading") or v.get("text") or ""
     if kind in CONCRETE:
         if kind in ("sketch", "cutout", "diagram") and v.get("icon") not in ICON_NAMES:

@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from audio_pipeline import sfx
 from common import ROOT, read_json
 from llm import tasks as T
@@ -37,6 +39,27 @@ def test_validate_script_reports_changes() -> None:
     notes = validate_script(script, "concept")
     assert len(notes) == 1 and "scene 1" in notes[0]
     assert all(s["visual"]["type"] in CONCRETE for s in script["scenes"])
+
+
+def test_image_without_src_becomes_concrete() -> None:
+    assert ensure_concrete({"type": "image", "heading": "Old mills"}, "n", "vox")["type"] == "cutout"
+    photo = {"type": "image", "src": "assets/x/media/a.jpg", "heading": "Old mills"}
+    assert ensure_concrete(photo, "n", "vox") == photo
+
+
+def test_scene_media_pick_varies_by_slug(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from media_pipeline import fetch_free_media as fm
+
+    recs = [{"source": "wikimedia", "file": f"{c}.jpg", "url": c, "author": "A", "license": "CC0"} for c in "abcd"]
+    monkeypatch.setattr(fm, "fetch", lambda *a, **k: recs)
+    picks = set()
+    for slug in ("mills-001", "mills-002", "mills-003", "mills-004"):
+        script = {"scenes": [{"narration": "n", "visual": {"type": "image", "heading": "1920s textile mill"}}]}
+        credits = fm.fetch_scene_media(script, tmp_path, slug)
+        src = script["scenes"][0]["visual"]["src"]
+        assert len(credits) == 1 and src == f"assets/{slug}/media/{credits[0]['file']}"
+        picks.add(credits[0]["file"])
+    assert len(picks) > 1
 
 
 def test_pick_icon_falls_back() -> None:

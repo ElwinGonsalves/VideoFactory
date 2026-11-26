@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from audio_pipeline import make_voice_and_subs, mix_music_and_sfx, sfx  # noqa: E402
 from common import ROOT, db, paths, read_json, settings, write_json  # noqa: E402
+from media_pipeline.fetch_free_media import fetch_scene_media  # noqa: E402
 from pipeline import render  # noqa: E402
 from pipeline.router import route  # noqa: E402
 from pipeline.visuals import validate_script as validate_visuals  # noqa: E402
@@ -139,6 +140,8 @@ def produce(
     )
     r = route(style)
     run_dir = project / "assets"
+    for credit in fetch_scene_media(script, run_dir / "media", slug):  # image scenes without a photo
+        print(f"      media: {credit['source']} {credit['file']}", flush=True)
     for note in validate_visuals(script, r.look):  # text-only scenes become illustrated ones
         print(f"      visuals: {note}", flush=True)
 
