@@ -239,7 +239,14 @@ The pill (`● Ready · 3 Scheduled · Next upload in 45m`) is the only global s
 - **Page bolt:** a top-down lightning reveal into the page on every room switch, about 0.5 seconds.
 - **Click sparks:** described under Buttons above.
 - **Scroll ghosts:** a lead ghost drifts diagonally with scroll progress, two companions orbit, and all of them vanish 0.65 seconds after scrolling stops.
-- **Exorcism:** the wand button in the header turns the cursor into a wand. Clicking a ghost bursts it into Ectoplasm with "Begone!", and the ghosts stay gone until they are summoned back.
+- **Exorcism:** the wand button in the header turns the cursor into a wand. Clicking a ghost bursts it into Ectoplasm with "Begone!", and the ghosts stay gone until they are summoned back. The app stays clickable in wand mode: only the ghosts and the spell card take clicks.
+- **Bat flights:** small bats cross the screen now and then, first about 15 seconds after load, each flight cleared within about 7.5 seconds.
+- **Hover ghosts:** a small white ghost drifts in and hovers between scrolls, paced by the Scroll ghosts frequency setting (`vf-ghost-freq`; off stops them).
+- **Spell card:** wand mode shows a spell to banish the ghosts. Speak it where the browser supports speech recognition, type it in "Or type the spell", or click each ghost with the wand. The card never blocks navigation.
+- **Exorcist tally:** every banished ghost counts (`vf-banished`), and the spell card shows the tally and an exorcist rank.
+- **Jump scares:** a lunge or bat swarm for under a second, silent, with a dark vignette (never red). Triggers: a room switch (1 in 8), returning to the tab after 3 minutes away, finishing an exorcism, or "Scare me" in Settings. Limits: none in the first 45 seconds, at least 3 minutes apart, at most 3 per session, never while typing, in a dialog or with the tab hidden. The first one shows a toast saying how to turn them off. Off with Apothecary > System > Jump scares (`vf-no-scares`) or Haunted effects.
+- **Cobwebs:** a cobweb sits in the corners of the sidebar and the header, behind content.
+- **Haunted tab title:** when the tab is hidden its title reads "Come back… the lab misses you", and it is restored on return.
 - **Dracula's Vault:** each video you pick opens under a coffin. Tapered wood-grain lids with brass nails, a gold cross and an R.I.P. plate hold for a beat, creak open on their hinges over about 1.5 seconds, and reveal crimson velvet that fades. Videos that failed QA get a CURSED stamp.
 - **Ghost voice:** a ghost rises with a waveform over the card while the narrator reads that style's line.
 - **Atmosphere:** candlelight follows the pointer, and two fog layers drift along the floor.
@@ -253,6 +260,8 @@ The pill (`● Ready · 3 Scheduled · Next upload in 45m`) is the only global s
 - **Do** give every effect a reduced-motion path, and respect Apothecary > System > Haunted effects (`vf-calm`).
 - **Do** keep real materials (wood grain, brass, velvet) inside those moments only.
 - **Do** show the plain name under every themed room name (The Two Names Rule).
+- **Do** gate flashes: at most 3 flashes per second, one rise and fall per effect.
+- **Do** keep jump scares rare, short, silent and switchable (Apothecary > System > Jump scares, `vf-no-scares`).
 - **Do** run `scripts/ui_audit.py` and `scripts/nav_check.py` on port 8766 after any layout change.
 
 ### Don't:
@@ -262,3 +271,5 @@ The pill (`● Ready · 3 Scheduled · Next upload in 45m`) is the only global s
 - **Don't** use dripping or "spooky" display fonts; Big Shoulders carries the poster voice.
 - **Don't** use small uppercase eyebrow labels above headings.
 - **Don't** bring back a persistent bottom jobs bar; job status belongs to the pill and the drawer.
+- **Don't** flash saturated red or strobe; scares darken, never brighten to red.
+- **Don't** let a voice feature be the only way: every spell can be typed or wand-clicked.

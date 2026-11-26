@@ -56,4 +56,4 @@ A Frankenstein of open-source organs stitched into one body that runs locally: R
 
 ## Accessibility & Inclusion
 
-WCAG 2.2 AA for contrast, focus, labels, target size and reduced motion (adopted from the audit in `docs/UX_AUDIT.md`).
+WCAG 2.2 AA for contrast, focus, labels, target size and reduced motion (adopted from the audit in `docs/UX_AUDIT.md`). Photosensitivity follows WCAG 2.3.1: no more than 3 flashes per second and no saturated-red flashes. Haunt effects are decorative, never intercept pointer events, turn off under reduced motion, and have separate Haunted effects and Jump scares switches.

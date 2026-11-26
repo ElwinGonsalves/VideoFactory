@@ -116,6 +116,8 @@ Don't:
 - Don't use dripping or "spooky" display fonts; Big Shoulders carries the poster voice.
 - Don't use small uppercase eyebrow labels above headings.
 - Don't bring back a persistent bottom jobs bar; job status belongs to the pill and the drawer.
+- Don't flash saturated red or strobe; scares darken, never brighten to red.
+- Don't let a voice feature be the only way: every spell can be typed or wand-clicked.
 Do:
 - Do use real rendered frames for any image of a style, and regenerate them with `scripts/render_style_cards.py`.
 - Do keep signal colours semantic (The Signal Means One Thing Rule).
@@ -123,6 +125,8 @@ Do:
 - Do give every effect a reduced-motion path, and respect Apothecary > System > Haunted effects (`vf-calm`).
 - Do keep real materials (wood grain, brass, velvet) inside those moments only.
 - Do show the plain name under every themed room name (The Two Names Rule).
+- Do gate flashes: at most 3 flashes per second, one rise and fall per effect.
+- Do keep jump scares rare, short, silent and switchable (Apothecary > System > Jump scares, `vf-no-scares`).
 - (+1 more)
 Map: frontend/src/index.css
 Map: frontend/src/components/ui.tsx
