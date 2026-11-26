@@ -117,7 +117,7 @@ def render(script: dict[str, Any], run_dir: Path, out_mp4: Path, aspect: str) ->
         print(f"      lemo render failed ({str(exc).splitlines()[-1][:120]}); retrying with 1 worker", flush=True)
         video(1)
     master = run_dir / "mixed_master.wav"
-    return mux_audio(silent, master, out_mp4, media_duration(master), captions=run_dir / "captions.json", aspect=aspect)
+    return mux_audio(silent, master, out_mp4, media_duration(master), captions=None if script.get("caption_style") == "none" else run_dir / "captions.json", aspect=aspect)
 
 
 def stills(where: Path, times: list[float], out_dir: Path, size: str = "1080x1920") -> list[Path]:

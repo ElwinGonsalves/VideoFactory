@@ -442,17 +442,73 @@ def _inside(rel_path: str, root: Path, field: str) -> Path:
     return p
 
 
+ASPECTS = ["9:16", "16:9", "1:1"]
+CAPTION_STYLES = ["word_highlight", "phrase_box", "minimal_editorial", "none"]
+SFX = ["auto", "none"]
+ENGINE_LABELS = {
+    "remotion": "Remotion template",
+    "openmontage": "OpenMontage on Remotion",
+    "lemo_opuscar": "Lemo-Opuscar film",
+    "manim": "Manim",
+    "handanim": "handanim",
+    "explainroo": "Explainroo",
+    "clipper": "Clipper",
+}
+ENGINE_ORGAN = {"remotion": "remotion", "openmontage": "remotion", "lemo_opuscar": "lemo", "manim": "manim",
+                "explainroo": "explainroo", "clipper": "ffmpeg"}  # fmt: skip
+
+
+def _routes(organs: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Per style: which engine makes it and the controls that engine actually reads from script.json."""
+    from pipeline.render import TRANSITIONS
+    from prompts.script_templates import default_aspect_for
+
+    out = {}
+    for style, r in sorted(ROUTES.items()):
+        # remotion/openmontage pass caption_style to the studio; manim/handanim/lemo burn one phrase style in
+        # mux_audio (on or off); explainroo and clipper mix their own audio and captions, so they take neither.
+        if r.engine in ("remotion", "openmontage"):
+            captions = CAPTION_STYLES
+        elif r.engine in ("manim", "handanim", "lemo_opuscar"):
+            captions = [r.caption_style, "none"]
+        else:
+            captions = []
+        controls = (["caption_style", "sfx"] if captions else []) + (["transition"] if r.engine == "remotion" else [])
+        if r.engine == "clipper":
+            controls = ["clip_source"]
+        organ = organs.get(ENGINE_ORGAN.get(r.engine, ""))
+        forced = default_aspect_for(style)
+        out[style] = {
+            "engine": r.engine,
+            "engine_label": ENGINE_LABELS.get(r.engine, r.engine),
+            "composition": r.composition,
+            "look": r.look,
+            "caption_style": r.caption_style,
+            "caption_styles": captions,
+            "transition": r.transition,
+            "transitions": list(TRANSITIONS) if r.engine == "remotion" else [],
+            "aspects": [forced] if forced else ASPECTS,
+            "forced_aspect": forced,
+            "controls": controls,
+            "available": organ is None or organ["ok"],
+            "reason": None if organ is None or organ["ok"] else f"{organ['name']} is down: {organ['detail']}",
+        }
+    return out
+
+
 @app.get("/api/options")
 def options() -> dict[str, Any]:
     from ui import studio
 
-    lemo = next((e["ok"] for e in studio.engines() if e["key"] == "lemo"), False)
+    organs = {e["key"]: e for e in studio.engines()}
     return {
-        "lemo": {"available": lemo},
+        "lemo": {"available": organs.get("lemo", {}).get("ok", False)},
         "styles": sorted(ROUTES),
-        "aspects": ["9:16", "16:9", "1:1"],
+        "routes": _routes(organs),
+        "sfx": SFX,
+        "aspects": ASPECTS,
         "moods": ["chill", "documentary", "upbeat", "dramatic"],
-        "caption_styles": ["word_highlight", "phrase_box", "minimal_editorial", "none"],
+        "caption_styles": CAPTION_STYLES,
         "platforms": ["youtube", "instagram", "tiktok"],
         "defaults": settings.load()["defaults"],
         "visual_types": VISUAL_TYPES,
@@ -574,6 +630,22 @@ def write_script_job(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         args += ["--voice", body["voice"]]
     if "grounding" in body:
         args.append("--ground" if body["grounding"] else "--no-ground")
+    style = str(body.get("style") or settings.load()["defaults"].get("style", "concept_explainer"))
+    rt = _routes({}).get(style)
+    if rt is None:
+        raise HTTPException(400, f"unknown style {style}")
+    for key, allowed in (("caption_style", rt["caption_styles"]), ("transition", rt["transitions"]), ("sfx", SFX)):
+        if body.get(key):
+            if key not in rt["controls"] or body[key] not in allowed:
+                raise HTTPException(400, f"{key} for {style} must be one of: {', '.join(allowed) or 'none offered'}")
+            args += [f"--{key.replace('_', '-')}", str(body[key])]
+    if body.get("clip_source"):
+        src = str(body["clip_source"]).strip()
+        if "clip_source" not in rt["controls"]:
+            raise HTTPException(400, f"clip_source is only used by clip_repurpose, not {style}")
+        if not src.startswith(("https://", "http://")):
+            src = _inside(src, PROJECTS, "clip_source").as_posix()
+        args += ["--clip-source", src]
     return jobs.submit("llm", f"{'keep script' if mode == 'script' else 'write script'}: {label}", args).public()
 
 

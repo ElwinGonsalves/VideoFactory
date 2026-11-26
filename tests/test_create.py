@@ -192,3 +192,47 @@ def test_write_endpoint_validates_script_mode() -> None:
     assert c.post("/api/projects/write", headers=h, json={"mode": "bogus"}).status_code == 400
     opts = c.get("/api/options", headers=h).json()
     assert "stickman" in opts["styles"] and opts["templates"]["long_form"]["default_aspect"] == "16:9"
+
+
+def test_write_passes_how_its_made_controls(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    class Job:
+        def public(self) -> dict[str, Any]:
+            return {"id": "j"}
+
+    monkeypatch.setattr(server.jobs, "submit", lambda kind, label, args, *a: seen.append(args) or Job())
+    c = TestClient(server.app, base_url="http://127.0.0.1:8765")
+    h = {"X-VF-Token": server.TOKEN}
+    base = {"mode": "idea", "prompt": "why bats sleep upside down"}
+
+    def post(**kw: Any) -> int:
+        return c.post("/api/projects/write", headers=h, json={**base, **kw}).status_code
+
+    assert post(style="whiteboard", caption_style="minimal_editorial", transition="whip_pan", sfx="none") == 200
+    args = seen[-1]
+    for flag, value in (("--caption-style", "minimal_editorial"), ("--transition", "whip_pan"), ("--sfx", "none")):
+        assert args[args.index(flag) + 1] == value
+    assert post(style="concept_explainer") == 200 and "--transition" not in seen[-1]  # unset keeps route default
+    assert post(style="lemo_newsreel", caption_style="none") == 200
+    assert post(style="whiteboard", transition="spin") == 400
+    assert post(style="whiteboard", caption_style="comic_sans") == 400
+    assert post(style="whiteboard", sfx="loud") == 400
+    assert post(style="lemo_newsreel", transition="fade") == 400  # lemo films have no transition input
+    assert post(style="lemo_newsreel", caption_style="word_highlight") == 400  # mux_audio burns one style
+    assert post(style="whiteboard", clip_source="https://x.test/a.mp4") == 400
+    assert post(style="clip_repurpose", clip_source="../../etc/passwd") == 400
+    assert post(style="clip_repurpose", clip_source="https://x.test/a.mp4") == 200
+    assert seen[-1][seen[-1].index("--clip-source") + 1] == "https://x.test/a.mp4"
+
+
+def test_options_routes_match_engines() -> None:
+    routes = server.options()["routes"]
+    assert set(routes) == set(server.ROUTES)
+    for style, r in routes.items():
+        assert ("transition" in r["controls"]) == (r["engine"] == "remotion"), style
+        assert ("clip_source" in r["controls"]) == (style == "clip_repurpose"), style
+    lemo = [s for s in routes if s.startswith("lemo_")]
+    assert len(lemo) == 12 and all(routes[s]["engine"] == "lemo_opuscar" for s in lemo)
+    assert routes["long_form"]["forced_aspect"] == "16:9" and routes["long_form"]["aspects"] == ["16:9"]
+    assert routes["explainroo"]["controls"] == []  # it mixes its own audio and captions
