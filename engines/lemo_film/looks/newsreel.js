@@ -14,6 +14,7 @@ function frameBox(ctx, x, y, w, h, p, lw = 3) {   // intertitle border: double r
 }
 
 const L = {
+  statStyle: 'center', flowStyle: 'centre',   // frame layout (kit.js), unique per look
   fonts: ["48px 'IM Fell English'"],
   ink: W1, sub: W2, bg: BLK, acc: [W1, W2, '#8f8a7e'], align: 'center',
   font: (s, role) => `${s}px 'IM Fell English', Georgia, "Times New Roman", serif`,

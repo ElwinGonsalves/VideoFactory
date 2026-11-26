@@ -16,6 +16,7 @@ function two(ctx, fn, a = PINK, b = BLUE) {
 }
 
 const L = {
+  statStyle: 'left', flowStyle: 'steps',   // frame layout (kit.js), unique per look
   fonts: ["48px 'Lilita One'"],
   ink: BLUE, sub: '#8d84b0', bg: PAPER, acc: [PINK, BLUE], panelInk: BLUE,
   font: s => `${s}px 'Lilita One', 'Arial Black', Impact, sans-serif`,

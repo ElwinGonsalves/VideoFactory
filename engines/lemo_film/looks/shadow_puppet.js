@@ -34,6 +34,7 @@ function puppet(ctx, x, y, s, t, kind) {
 }
 
 const L = {
+  statStyle: 'center', flowStyle: 'zigzag',   // frame layout (kit.js), unique per look
   fonts: [],
   ink: SIL, sub: '#5a2a0e', bg: LIGHT, acc: [SIL, '#3b1a08', '#5a2a0e'], panelInk: SIL, align: 'center',
   font: (s, role) => `${role === 'body' ? 'italic 600' : 'italic 700'} ${s}px "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif`,

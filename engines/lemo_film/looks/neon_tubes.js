@@ -31,6 +31,7 @@ const SHAPES = {   // neon signs on a unit circle
 const SHAPE_NAMES = Object.keys(SHAPES);
 
 const L = {
+  statStyle: 'ring', flowStyle: 'spine',   // frame layout (kit.js), unique per look
   fonts: ["48px 'Fredoka'"],
   ink: PINK, sub: '#6b4a5e', bg: '#120808', acc: PAL, panelInk: CYAN, align: 'center',
   font: (s, role) => `${role === 'body' ? 500 : 600} ${s}px 'Fredoka', "Segoe UI", sans-serif`,

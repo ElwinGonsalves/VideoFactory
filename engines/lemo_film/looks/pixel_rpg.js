@@ -33,6 +33,7 @@ function outlinedText(ctx, s, x, y, size, color, align = 'left') {
 const hudH = k => k.base * 0.12;
 
 const L = {
+  statStyle: 'low', flowStyle: 'steps',   // frame layout (kit.js), unique per look
   fonts: [],
   ink: WH, sub: '#bcbcbc', bg: SKY, acc: [GOLD, RED, '#58d854', '#3cbcfc'], panelInk: WH,
   font: s => `900 ${s}px "Courier New", Consolas, monospace`,

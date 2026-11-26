@@ -27,6 +27,7 @@ function hatch(ctx, x, y, w, h, gap, angle, p, lw = 3) {   // parallel cuts reve
 }
 
 const L = {
+  statStyle: 'ring', flowStyle: 'spine',   // frame layout (kit.js), unique per look
   fonts: [],
   ink: INK, sub: '#5a5146', bg: CREAM, acc: [INK], panelInk: INK, align: 'center',
   font: (s, role) => `${role === 'body' ? 700 : 900} ${s}px "Times New Roman", Georgia, serif`,

@@ -28,6 +28,7 @@ function rough(ctx, pts, p, color, w, seed = 1) {   // two jittered passes, like
 const ring = (cx, cy, rx, ry, n = 36, over = 1.12) => [...Array(n + 1)].map((_, i) => { const a = -2 + i / n * TAU * over; return [cx + Math.cos(a) * rx * (1 + (hash(i * 3.1) - 0.5) * 0.05), cy + Math.sin(a) * ry]; });
 
 const L = {
+  statStyle: 'ring', flowStyle: 'cards',   // frame layout (kit.js), unique per look
   fonts: ["48px 'Fredoka'"],
   ink: CHALK, sub: '#9aa59f', bg: SLATE, acc: [YEL, PINK, BLUE, CHALK],
   font: (s, role) => `${role === 'body' ? 400 : 700} ${s}px "Segoe Print", "Comic Sans MS", 'Fredoka', cursive`,

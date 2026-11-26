@@ -24,6 +24,7 @@ function outlined(ctx, s, x, y, size, fill, align = 'center') {
 }
 
 const L = {
+  statStyle: 'center', flowStyle: 'cards',   // frame layout (kit.js), unique per look
   fonts: ["48px 'Lilita One'"],
   ink: K, sub: '#333', bg: Y, acc: [RED, BLUE, Y], panelInk: K,
   font: (s, role) => `${role === 'body' ? 700 : 900} ${s}px Impact, 'Lilita One', "Arial Black", sans-serif`,

@@ -18,6 +18,7 @@ function trace(ctx, pts, p, color, w) {
 }
 
 const L = {
+  statStyle: 'left', flowStyle: 'zigzag',   // frame layout (kit.js), unique per look
   fonts: [],
   ink: G, sub: DIM, headInk: G, bg: '#020a04', acc: [G, AMB, CY],
   font: (s, role) => `${role === 'body' ? 400 : 700} ${s}px Consolas, "Lucida Console", "Courier New", monospace`,

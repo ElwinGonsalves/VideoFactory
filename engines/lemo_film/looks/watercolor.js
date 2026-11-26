@@ -20,6 +20,7 @@ function wash(ctx, cx, cy, r, color, p, seed, alpha = 0.32) {
 }
 
 const L = {
+  statStyle: 'low', flowStyle: 'across',   // frame layout (kit.js), unique per look
   fonts: [],
   ink: INK, sub: '#7d7486', bg: PAPER, acc: PAL, align: 'center',
   font: (s, role) => `${role === 'body' ? 'italic 400' : 'italic 700'} ${s}px Georgia, "Times New Roman", serif`,

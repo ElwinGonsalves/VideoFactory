@@ -173,8 +173,36 @@ export function para(ctx, text, x, y, w, size, st, lt, t0 = 0, align = 'left', m
   lines.forEach((ln, i) => S.write(ctx, ln, x, y + i * lh, size, { font: S.font(size, 'body'), color: color || S.ink, align, p: seg(lt, t0 + i * 0.1, t0 + i * 0.1 + 0.4), role: 'body' }));
   return y + lines.length * lh;
 }
+// Looks pick a frame layout with `statStyle` (center | left | ring | low) and `flowStyle`
+// (spine | steps | zigzag | across | centre | cards), so two looks never share the same geometry by default.
 export function stat(ctx, v, A, lt, dur, S, k) {
-  const p = eo(seg(lt, 0.2, Math.min(1.6, dur * 0.5))), cx = A.x + A.w / 2;
+  const p = eo(seg(lt, 0.2, Math.min(1.6, dur * 0.5))), cx = A.x + A.w / 2, st = S.statStyle || 'center';
+  const num = (x, y, w, size, align) => {
+    const f = fit(ctx, String(v.value), s => S.font(s, 'num'), w, size, Math.round(k.base * 0.1), 1);
+    S.write(ctx, counter(v.value, p), x, y, f.size, { font: S.font(f.size, 'num'), color: S.acc[0], align, p: seg(lt, 0.05, 0.4), role: 'num' });
+    return f.size;
+  };
+  if (st === 'left') {   // huge number flush left, a short rule, the label under it
+    const vy = A.y + A.h * 0.12, fs = num(A.x, vy, A.w, k.base * 0.36, 'left'), uy = vy + fs * 1.1;
+    S.stroke(ctx, [[A.x, uy], [A.x + A.w * 0.55, uy]], eo(seg(lt, 0.4, 1.2)), S.acc[1 % S.acc.length], k.base * 0.02);
+    if (v.label) para(ctx, v.label, A.x, uy + k.base * 0.05, A.w * 0.85, k.base * 0.072, S, lt, 0.8, 'left', 3);
+    return;
+  }
+  if (st === 'ring') {   // the number inside a ring that draws itself, the label below
+    const r = Math.min(A.w * 0.4, A.h * 0.26), cy = A.y + r * 1.15;
+    S.stroke(ctx, circlePts(cx, cy, r, 64), eo(seg(lt, 0.1, Math.min(1.8, dur * 0.6))), S.acc[1 % S.acc.length], k.base * 0.016);
+    const fs = fit(ctx, String(v.value), s => S.font(s, 'num'), r * 1.55, k.base * 0.22, Math.round(k.base * 0.1), 1).size;
+    num(cx, cy - fs * 0.55, r * 1.55, fs, 'center');
+    if (v.label) para(ctx, v.label, cx, cy + r + k.base * 0.06, A.w * 0.92, k.base * 0.066, S, lt, 0.8, 'center', 3);
+    return;
+  }
+  if (st === 'low') {   // the label reads first, then the number lands big in the lower half
+    let y = A.y + A.h * 0.04;
+    if (v.label) y = para(ctx, v.label, A.x, y, A.w * 0.9, k.base * 0.075, S, lt, 0.1, 'left', 3);
+    S.stroke(ctx, [[A.x, y + k.base * 0.05], [A.x + A.w, y + k.base * 0.05]], eo(seg(lt, 0.3, 1.0)), S.acc[1 % S.acc.length], k.base * 0.01);
+    num(A.x + A.w, Math.max(y + k.base * 0.12, A.y + A.h * 0.42), A.w, k.base * 0.34, 'right');
+    return;
+  }
   const f = fit(ctx, String(v.value), s => S.font(s, 'num'), A.w * 0.92, k.base * 0.3, Math.round(k.base * 0.1), 1);
   const vy = A.y + A.h * 0.22;
   S.write(ctx, counter(v.value, p), cx, vy, f.size, { font: S.font(f.size, 'num'), color: S.acc[0], align: 'center', p: seg(lt, 0.05, 0.4), role: 'num' });
@@ -195,16 +223,44 @@ export function chart(ctx, v, A, lt, dur, S, k) {
     para(ctx, x.label, bx + bw / 2, bottom + lab * 0.5, slot * 0.96, lab * 0.8, S, lt, t0, 'center', 2);
   });
 }
+function flowCards(ctx, its, A, lt, dur, S, k, grid) {   // numbered panels: a stack (steps) or a 2-column grid (cards)
+  const n = its.length, size = k.base * 0.056, cols = grid ? 2 : 1, rows = Math.ceil(n / cols), gap = k.base * 0.035;
+  const cw = (A.w - gap * (cols - 1)) / cols, ch = Math.min((A.h - gap * (rows - 1)) / rows, grid ? A.w * 0.5 : size * 3.6);
+  its.forEach((s, i) => {
+    const t0 = tk(i, n, dur), p = eo(seg(lt, t0, t0 + 0.45)), c = i % cols, r = Math.floor(i / cols);
+    const x = A.x + c * (cw + gap) + (grid ? 0 : (1 - p) * -k.base * 0.06), y = A.y + r * (ch + gap);
+    S.panel(ctx, x, y, cw, ch, S.acc[i % S.acc.length], p, i);
+    const ns = grid ? size * 1.6 : size * 1.25;
+    S.write(ctx, String(i + 1), x + size * 0.5, y + (grid ? size * 0.4 : (ch - ns) / 2), ns, { font: S.font(ns, 'num'), color: S.acc[i % S.acc.length], align: 'left', p, role: 'num' });
+    if (grid) para(ctx, s, x + size * 0.5, y + size * 2.3, cw - size, size, S, lt, t0, 'left', 3, S.panelInk);
+    else para(ctx, s, x + size * 2.1, y + ch / 2 - size * 0.62, cw - size * 2.6, size, S, lt, t0, 'left', 2, S.panelInk);
+    if (i < n - 1 && !grid) S.stroke(ctx, [[x + size * 0.85, y + ch], [x + size * 0.85, y + ch + gap]], p, S.sub, k.base * 0.008);
+  });
+}
 export function flow(ctx, v, A, lt, dur, S, k) {
-  const its = items(v), n = its.length, vert = k.H >= k.W, size = k.base * 0.058;
-  const pts = S.flowPath ? S.flowPath(A, n, k) : its.map((_, i) => vert ? [A.x + k.base * 0.07, A.y + A.h * ((i + 0.5) / n)] : [A.x + A.w * ((i + 0.5) / n), A.y + A.h * 0.35]);
+  const its = items(v), n = its.length, vert = k.H >= k.W, size = k.base * 0.058, fs = S.flowStyle || 'spine';
+  if (fs === 'steps' || fs === 'cards') return flowCards(ctx, its, A, lt, dur, S, k, fs === 'cards');
+  const at = i => A.y + A.h * ((i + 0.5) / n) * 0.92;
+  const pts = S.flowPath ? S.flowPath(A, n, k)
+    : !vert ? its.map((_, i) => [A.x + A.w * ((i + 0.5) / n), A.y + A.h * 0.35])
+    : fs === 'zigzag' ? its.map((_, i) => [i % 2 ? A.x + A.w * 0.62 : A.x + k.base * 0.07, at(i)])
+    : fs === 'across' ? its.map((_, i) => [A.x + k.base * 0.07 + (A.w * 0.3) * (i / Math.max(1, n - 1)), at(i)])
+    : fs === 'centre' ? its.map((_, i) => [A.x + A.w / 2, at(i)])
+    : its.map((_, i) => [A.x + k.base * 0.07, A.y + A.h * ((i + 0.5) / n)]);
   let q = 0;
   for (let i = 0; i < n - 1; i++) q += seg(lt, tk(i, n, dur) + 0.1, tk(i + 1, n, dur));
   S.stroke(ctx, pts, n > 1 ? q / (n - 1) : 1, S.line || S.acc[0], k.base * 0.016);
   its.forEach((s, i) => {
     const t0 = tk(i, n, dur), p = eo(seg(lt, t0, t0 + 0.45)), [x, y] = pts[i];
     S.node(ctx, x, y, k.base * 0.032, S.acc[i % S.acc.length], p, i);
-    if (vert) para(ctx, s, x + k.base * 0.08, y - size * 0.65, A.x + A.w - x - k.base * 0.08, size, S, lt, t0, 'left', 2);
+    if (vert && fs === 'centre') {   // a plate in the ground colour keeps the spine from running through the label
+      ctx.font = S.font(size, 'body');
+      const ls = wrap(ctx, s, A.w * 0.9).slice(0, 2), lw = Math.max(...ls.map(l => ctx.measureText(l).width)) + size, ly = y + k.base * 0.05;
+      ctx.save(); ctx.globalAlpha *= p; ctx.fillStyle = S.bg; ctx.fillRect(x - lw / 2, ly - size * 0.2, lw, ls.length * size * 1.25 + size * 0.3); ctx.restore();
+      para(ctx, s, x, ly, A.w * 0.9, size, S, lt, t0, 'center', 2);
+    }
+    else if (vert && fs === 'zigzag' && i % 2) para(ctx, s, x - k.base * 0.08, y - size * 0.65, x - A.x - k.base * 0.1, size, S, lt, t0, 'right', 2);
+    else if (vert) para(ctx, s, x + k.base * 0.08, y - size * 0.65, A.x + A.w - x - k.base * 0.08, size, S, lt, t0, 'left', 2);
     else para(ctx, s, x, y + k.base * 0.08, A.w / n * 0.92, size, S, lt, t0, 'center', 3);
   });
 }
