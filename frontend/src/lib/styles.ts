@@ -45,7 +45,7 @@ export const STYLE_INFO: Record<string, StyleInfo> = {
     lemo('shadow_puppet', 'Shadow puppet', 'Cut-out silhouettes act behind a backlit screen.', 'Myths, folklore, spooky stories', 'print'),
     lemo('pop_art', 'Pop art', 'Ben-Day dots, thick outlines and comic bursts.', 'High-energy hooks', 'print'),
     lemo('neon_tubes', 'Neon tubes', 'Glowing tubes flicker on one by one over brick.', 'Tech, nightlife, cities', 'screen'),
-    lemo('ascii_crt', 'ASCII terminal', 'A green text-mode CRT boots and types the story.', 'Developer tools, sci-fi', 'screen'),
+    lemo('ascii_crt', 'ASCII terminal', 'An amber text-mode CRT boots and types the story.', 'Developer tools, sci-fi', 'screen'),
     lemo('pixel_rpg', 'Pixel RPG', 'Pixel sprites, a HUD, an XP bar and dialogue boxes.', 'Gaming, step-by-step wins', 'screen'),
   ]),
   clip_repurpose: {name: 'Clip repurpose', blurb: 'Cut a long video into Shorts.', bestFor: 'Turning a long video into Shorts', image: 'kinetic', engine: 'Clipper', family: 'tools'},

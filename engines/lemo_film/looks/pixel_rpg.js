@@ -101,7 +101,8 @@ const L = {
     const bx = R.x + size * 8, bw = R.x + R.w - bx, xp = clamp(lt / Math.max(0.5, dur - 0.6));
     ctx.fillStyle = K; ctx.fillRect(bx, R.y + size * 0.1, bw, size * 0.8); ctx.fillStyle = '#3cbcfc'; ctx.fillRect(bx + PX * 2, R.y + size * 0.1 + PX * 2, (bw - PX * 4) * xp, size * 0.8 - PX * 4);
     outlinedText(ctx, 'XP', bx - size * 1.6, R.y, size, GOLD);
-    k.layout(ctx, sc, lt, L, k, { x: R.x, y: R.y + h + k.base * 0.04, w: R.w, h: R.h - h - k.base * 0.04 });
+    const top = R.y + h + k.base * 0.04, floor = Math.min(R.y + R.h, k.H * 0.84);   // 16:9 / 1:1: stay above the hills
+    k.layout(ctx, sc, lt, L, k, { x: R.x, y: top, w: R.w, h: floor - top });
     if (lt > dur - 0.7 && Math.floor(lt * 8) % 2 === 0) outlinedText(ctx, 'LEVEL UP!', R.x + R.w / 2, R.y + R.h * 0.88, size * 1.4, GOLD, 'center');
   },
   post(ctx, t, seed, k) { k.pixelate(ctx, k, PX); },

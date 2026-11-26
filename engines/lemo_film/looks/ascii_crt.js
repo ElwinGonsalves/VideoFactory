@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT. Copyright (c) 2026 video-factory contributors.
-// Look: ascii_crt. A green text-mode terminal: every visual becomes typed monospace lines (bars of blocks, trees,
+// Look: ascii_crt. An amber text-mode terminal (green belongs to oscilloscope_math): every visual becomes typed monospace lines (bars of blocks, trees,
 // ASCII photos, a spinning ASCII torus), with scanlines and a boot sequence as the hook.
 // Style idea from Lemo-Opuscar by Lemomo (LemoLab), https://github.com/lemomo-ai/lemo-opuscar (our own code).
 import { seg, eo, clamp, TAU, hash, vnoise, tile, counter } from '../kit.js';
 
-const G = '#33ff66', DIM = '#1a8a3a', AMB = '#ffb000', BG = '#040904';
+const G = '#ffb000', DIM = '#8a5c10', AMB = '#fff1c4', BG = '#0a0602';
 const RAMP = ' .:-=+*#%@';
 const font = s => `700 ${s}px Consolas, "Lucida Console", "Courier New", monospace`;
 
-function cell(ctx, k) { const fs = Math.round(k.R.w / 22); ctx.font = font(fs); return { fs, cw: ctx.measureText('M').width, lh: Math.round(fs * 1.3) }; }
+// landscape: the cell is sized by height so every line fits
+function cell(ctx, k) { const fs = Math.round(Math.min(k.R.w, k.R.h * 0.95) / 22); ctx.font = font(fs); return { fs, cw: ctx.measureText('M').width, lh: Math.round(fs * 1.3) }; }
 function wrapCols(s, n) {
   const out = []; let cur = '';
   for (const w of String(s).split(/\s+/).filter(Boolean)) { if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
@@ -60,10 +61,10 @@ const L = {
   ground(ctx, t, seed, k) {
     ctx.fillStyle = BG; ctx.fillRect(0, 0, k.W, k.H);
     const g = ctx.createRadialGradient(k.W / 2, k.H * 0.45, 0, k.W / 2, k.H * 0.45, k.H * 0.6);
-    g.addColorStop(0, 'rgba(40,120,60,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, k.W, k.H);
+    g.addColorStop(0, 'rgba(130,80,20,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, k.W, k.H);
     const band = ((t * 0.35) % 1.2 - 0.1) * k.H;   // rolling refresh band from frame 0
     const b = ctx.createLinearGradient(0, band - 120, 0, band + 120);
-    b.addColorStop(0, 'rgba(80,255,120,0)'); b.addColorStop(0.5, 'rgba(80,255,120,0.06)'); b.addColorStop(1, 'rgba(80,255,120,0)');
+    b.addColorStop(0, 'rgba(255,190,90,0)'); b.addColorStop(0.5, 'rgba(255,190,90,0.06)'); b.addColorStop(1, 'rgba(255,190,90,0)');
     ctx.fillStyle = b; ctx.fillRect(0, band - 120, k.W, 240);
   },
   scene(ctx, sc, lt, seed, k) {
@@ -116,7 +117,7 @@ const L = {
   },
   post(ctx, t, seed, k) {
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.32)'; for (let y = 0; y < k.H; y += 4) ctx.fillRect(0, y, k.W, 2); ctx.restore();   // scanlines
-    if (hash(k.frame * 3.1) > 0.92) { const y = hash(k.frame) * k.H; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(60,255,100,0.08)'; ctx.fillRect(0, y, k.W, 30); ctx.restore(); }
+    if (hash(k.frame * 3.1) > 0.92) { const y = hash(k.frame) * k.H; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,180,70,0.08)'; ctx.fillRect(0, y, k.W, 30); ctx.restore(); }
     k.vignette(ctx, k, 0.9, '0,0,0', 0.42);
   },
   hook(ctx, text, t, a, k) {   // the boot sequence types the hook
