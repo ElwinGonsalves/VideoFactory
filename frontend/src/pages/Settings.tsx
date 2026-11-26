@@ -367,7 +367,7 @@ function SystemSection() {
                   {value: 'off', label: 'Off', hint: 'No ghosts'},
                 ]}
               />
-              <p className="mt-1 text-xs text-fog">Scroll ghosts: how often a ghost drifts by. Each visit picks a random path; the Exorcise button in the header banishes them.</p>
+              <p className="mt-1 text-xs text-fog">Scroll ghosts: the first scroll on each page always brings one; this sets how often more drift by. Each visit picks a random path; the Exorcise button in the header banishes them.</p>
             </div>
             <div className="mt-4 max-w-xl">
               <Segmented

@@ -11,8 +11,9 @@ import {Button, Field, Input} from './ui';
  *   - Bat burst: once, when the setup guide is finished (haunt('bats')).
  *   - It's alive!: a lightning strike when a render finishes (haunt('alive')).
  *   - Click zaps: forked sparks burst from primary buttons; other buttons get a volt ring.
- *   - Scroll ghosts: now and then (random chance, cooldown, minimum scroll) a ghost drifts along a random
- *     diagonal, sometimes with company; they fade when scrolling stops. Frequency: Apothecary > System.
+ *   - Scroll ghosts: the first scroll on each page, then now and then (random chance, cooldown, minimum
+ *     scroll), a ghost drifts along a random diagonal, sometimes with company; they fade when scrolling
+ *     stops. Short pages use the wheel or a swipe. Frequency: Apothecary > System.
  *   - Page bolt: a lightning strike into the page when you switch sections.
  *   - Candle light follows the pointer across the lab floor; fog drifts along the bottom.
  *   - Jump scares: rare (see SCARE in haunt-rules.ts), under 1 s, silent, never while typing; own off switch.
@@ -550,6 +551,7 @@ function ScrollGhosts() {
   const wand = useWand(); // an exorcism is under way (wand or spell)
   const [spellMode] = useSpellMode();
   const clickable = wand && !spellMode;
+  const route = useRoute();
   const {toast} = useStudio();
   const [s, setS] = useState({show: false, p: 0, dir: 1});
   const [orbits, setOrbits] = useState<Orbit[]>([]);
@@ -590,20 +592,24 @@ function ScrollGhosts() {
     let travelled = 0; // px scrolled in this session
     let decided: boolean | null = null; // does this session get a ghost? decided once per session
     let quietUntil = 0; // cooldown after a visit
-    const on = () => {
-      if (wandOn.current) return;
-      const dy = window.scrollY - y;
-      y = window.scrollY;
-      if (Math.abs(dy) < 1) return;
+    let first = true; // the first scroll on each page always brings a ghost; later ones roll the dice
+    // short pages: half their scroll room is enough (a page with < 700px to scroll never reached minScroll)
+    const room = () => document.documentElement.scrollHeight - window.innerHeight;
+    const need = () => Math.min(f.minScroll, Math.max(120, room() * 0.5));
+    let min = need();
+    const travel = (dy: number) => {
+      if (wandOn.current || Math.abs(dy) < 1) return;
+      if (travelled === 0) min = need();
       travelled += Math.abs(dy);
       window.clearTimeout(hide);
       hide = window.setTimeout(() => {
         travelled = 0;
         decided = null;
         setS((o) => ({...o, show: false}));
-      }, 700);
-      if (decided === null && travelled >= f.minScroll) {
-        decided = Date.now() >= quietUntil && Math.random() < f.chance;
+      }, 900);
+      if (decided === null && travelled >= min) {
+        decided = first || (Date.now() >= quietUntil && Math.random() < f.chance);
+        first = false;
         if (decided) {
           const h = newHaunting();
           setVisit(h);
@@ -613,15 +619,37 @@ function ScrollGhosts() {
       }
       if (!decided) return;
       // the ghost drifts along its diagonal as you scroll: one screen and a half crosses it
-      const p = Math.min(1, Math.max(0, (travelled - f.minScroll) / (window.innerHeight * 1.5)));
+      const p = Math.min(1, Math.max(0, (travelled - min) / (window.innerHeight * 1.5)));
       setS({show: true, p, dir: Math.sign(dy) || 1});
     };
-    window.addEventListener('scroll', on, {passive: true});
-    return () => {
-      window.removeEventListener('scroll', on);
-      window.clearTimeout(hide);
+    const onScroll = () => {
+      const dy = window.scrollY - y;
+      y = window.scrollY;
+      if (!stuck()) travel(dy);
     };
-  }, [allowed, exorcised, freq]);
+    // a page with (almost) nothing to scroll fires few or no scroll events, so the wheel or a swipe counts there instead
+    const stuck = () => room() < 200;
+    const onWheel = (e: WheelEvent) => stuck() && travel(e.deltaY);
+    let ty = 0;
+    const onTouchStart = (e: TouchEvent) => (ty = e.touches[0]?.clientY ?? 0);
+    const onTouchMove = (e: TouchEvent) => {
+      const t = e.touches[0]?.clientY ?? ty;
+      if (stuck()) travel(ty - t);
+      ty = t;
+    };
+    window.addEventListener('scroll', onScroll, {passive: true});
+    window.addEventListener('wheel', onWheel, {passive: true});
+    window.addEventListener('touchstart', onTouchStart, {passive: true});
+    window.addEventListener('touchmove', onTouchMove, {passive: true});
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.clearTimeout(hide);
+      setS((o) => ({...o, show: false})); // a new page starts without the old page's ghost
+    };
+  }, [allowed, exorcised, freq, route.page]);
   // between scrolls, a lone ghost sometimes hovers somewhere along its diagonal for a few seconds
   const [hovering, setHovering] = useState(false);
   const busy = useRef(false);
