@@ -97,9 +97,27 @@ export type Engine = {key: string; name: string; organ: string; role: string; ok
 export type Engines = {engines: Engine[]; alive: number; total: number; required_ok: boolean};
 
 export type Template = {family: string; label: string; default_aspect: string; beats: {id: string; label: string; visuals: string[]}[]};
+export type RouteControl = 'caption_style' | 'transition' | 'sfx' | 'clip_source';
+export type StyleRoute = {
+  engine: string;
+  engine_label: string;
+  composition: string | null;
+  look: string;
+  caption_style: string;
+  caption_styles: string[];
+  transition: string;
+  transitions: string[];
+  aspects: string[];
+  forced_aspect: string | null;
+  controls: RouteControl[];
+  available: boolean;
+  reason: string | null;
+};
 export type Options = {
   lemo: {available: boolean};
   styles: string[];
+  routes: Record<string, StyleRoute>;
+  sfx: string[];
   aspects: string[];
   moods: string[];
   caption_styles: string[];

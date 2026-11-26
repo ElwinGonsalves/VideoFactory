@@ -3,7 +3,7 @@ import {useEffect, useId, useState} from 'react';
 import {AUTO_VOICE, GhostVoice, LengthPicker, NarratorFields} from '../components/Narrator';
 import {Shelf} from '../components/Shelf';
 import {Button, Check as CheckBox, Field, Input, LinkButton, Notice, Panel, Segmented, Select, Skeleton, SpecimenTag, Textarea, cx} from '../components/ui';
-import {api, type Job, type Onboarding, type Options, type ProjectRow} from '../lib/api';
+import {api, type Job, type Onboarding, type Options, type ProjectRow, type RouteControl, type StyleRoute} from '../lib/api';
 import {platformName, titleCase} from '../lib/format';
 import {href, navigate, useApi} from '../lib/hooks';
 import {slugFromJobLog, useStudio} from '../lib/studio';
@@ -98,6 +98,67 @@ function StylePicker({styles: all, value, onChange, templates, line, voice, lang
     </fieldset>
   );
 }
+// ------------------------------------------------------------------ how it's made
+const ENGINE_LINE: Record<string, string> = {
+  remotion: 'A Remotion template animates each scene, with captions and a scene transition you can pick.',
+  openmontage: 'OpenMontage plans the scenes and Remotion renders them in its editorial look.',
+  lemo_opuscar: 'A code-drawn film: every frame is drawn by a script in the chosen look, so no stock images repeat.',
+  manim: 'Manim draws math and algorithm scenes as precise vector animation.',
+  handanim: 'handanim sketches each scene stroke by stroke, like a hand on paper.',
+  explainroo: 'Explainroo builds a whiteboard video with its own captions and audio mix.',
+  clipper: 'Clipper cuts the best speech window from your video, crops it to the format and captions it.',
+};
+const TRANSITION_NAME: Record<string, string> = {hard_cut: 'Hard cut', fade: 'Fade', whip_pan: 'Whip pan', paper_slide: 'Paper slide', pen_draw: 'Pen draw'};
+type MadeChoice = {caption_style: string; transition: string; sfx: string; clip_source: string};
+
+function HowItsMade({route, value, onChange}: {route: StyleRoute; value: MadeChoice; onChange: (v: MadeChoice) => void}) {
+  const ids = {cap: useId(), tr: useId(), sfx: useId(), clip: useId()};
+  const has = (c: RouteControl) => route.controls.includes(c);
+  const set = (k: keyof MadeChoice) => (e: {target: {value: string}}) => onChange({...value, [k]: e.target.value});
+  return (
+    <section aria-label="How it's made" className="rounded-md border border-lab-700 p-3">
+      <h3 className="text-sm font-semibold text-bone">How it&rsquo;s made: <span className="text-pumpkin">{route.engine_label}</span></h3>
+      <p className="mt-1 text-[0.8125rem] text-fog">
+        {ENGINE_LINE[route.engine] ?? route.engine}
+        {route.engine === 'lemo_opuscar' ? <> Looks from <a href={LEMO_CREDIT.href} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-bone">{LEMO_CREDIT.label}</a>.</> : null}
+      </p>
+      {route.controls.length ? (
+        <div className="mt-3 grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
+          {has('caption_style') ? (
+            <Field label="Captions" htmlFor={ids.cap}>
+              <Select id={ids.cap} value={value.caption_style} onChange={set('caption_style')}>
+                <option value="">Style default ({titleCase(route.caption_style)})</option>
+                {route.caption_styles.filter((c) => c !== route.caption_style).map((c) => <option key={c} value={c}>{c === 'none' ? 'No captions' : titleCase(c)}</option>)}
+              </Select>
+            </Field>
+          ) : null}
+          {has('transition') ? (
+            <Field label="Scene transition" htmlFor={ids.tr}>
+              <Select id={ids.tr} value={value.transition} onChange={set('transition')}>
+                <option value="">Style default ({TRANSITION_NAME[route.transition] ?? route.transition})</option>
+                {route.transitions.filter((t) => t !== route.transition).map((t) => <option key={t} value={t}>{TRANSITION_NAME[t] ?? t}</option>)}
+              </Select>
+            </Field>
+          ) : null}
+          {has('sfx') ? (
+            <Field label="Sound effects" htmlFor={ids.sfx}>
+              <Select id={ids.sfx} value={value.sfx} onChange={set('sfx')}>
+                <option value="">At scene changes (default)</option>
+                <option value="none">None</option>
+              </Select>
+            </Field>
+          ) : null}
+          {has('clip_source') ? (
+            <Field label="Source video" htmlFor={ids.clip} hint="An https:// link, or a file inside projects/." className="@lg:col-span-2">
+              <Input id={ids.clip} name="clip_source" value={value.clip_source} onChange={set('clip_source')} placeholder="https://…/talk.mp4" />
+            </Field>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
 // ------------------------------------------------------------------ new video form
 function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) => void}) {
   const {act, watch, toast, demo} = useStudio();
@@ -119,10 +180,14 @@ function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) =
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const ids = {prompt: useId(), script: useId(), title: useId(), aspect: useId(), mood: useId()};
-  const forced = opts.templates[style]?.family === 'long_form' ? '16:9' : null;
+  const [made, setMade] = useState<MadeChoice>({caption_style: '', transition: '', sfx: '', clip_source: ''});
+  const route = opts.routes[style];
+  const forced = route?.forced_aspect ?? null;
   useEffect(() => {
     if (forced) setAspect(forced);
   }, [forced]);
+  useEffect(() => setMade({caption_style: '', transition: '', sfx: '', clip_source: ''}), [style]); // allowed values differ per engine
+  const blocked = route ? !route.available : false;
   const keyMissing = onboarding.data ? !onboarding.data.key_set : false;
   const words = scriptText.trim() ? scriptText.trim().split(/\s+/).length : 0;
 
@@ -131,9 +196,11 @@ function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) =
       setErr(null);
       if (mode === 'idea' && !prompt.trim()) return setErr('Describe what the video should explain.');
       if (mode === 'script' && words < 8) return setErr('Paste a script of at least a couple of sentences.');
+      if (route?.controls.includes('clip_source') && !made.clip_source.trim()) return setErr('Add the source video for the clip.');
       setBusy(true);
       try {
-        const body = {mode, title: title.trim(), style, aspect, mood, duration, platforms, overwrite, grounding: ground, language, ...(voice ? {voice} : {}), ...(mode === 'idea' ? {prompt: prompt.trim()} : {script: scriptText.trim()})};
+        const picked = Object.fromEntries(Object.entries(made).filter(([k, v]) => v.trim() && route?.controls.includes(k as RouteControl)).map(([k, v]) => [k, v.trim()]));
+        const body = {mode, title: title.trim(), style, aspect, mood, duration, platforms, overwrite, grounding: ground, language, ...picked, ...(voice ? {voice} : {}), ...(mode === 'idea' ? {prompt: prompt.trim()} : {script: scriptText.trim()})};
         const job = await api<Job>('/api/projects/write', {method: 'POST', body});
         watch(job, mode === 'script' ? 'Splitting your script' : 'Writing the script', async (s) => {
           setBusy(false);
@@ -177,13 +244,15 @@ function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) =
         )}
         <NarratorFields opts={opts} style={style} language={language} setLanguage={setLanguage} voice={voice} setVoice={setVoice} line={mode === 'script' ? scriptText : ''} />
         <StylePicker styles={opts.styles} value={style} onChange={setStyle} templates={opts.templates} line={mode === 'script' ? scriptText : ''} voice={voice} language={language} lemoOk={opts.lemo?.available ?? false} />
+        {route ? <HowItsMade route={route} value={made} onChange={setMade} /> : null}
+        {blocked ? <Notice tone="blood" title={` is not ready`}>{route?.reason} Pick another style until it is fixed.</Notice> : null}
         <div className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-4">
           <Field label="Video title" htmlFor={ids.title} optional hint="Becomes the folder name." className="@lg:col-span-2 @4xl:col-span-1">
             <Input id={ids.title} name="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="AI suggests one…" />
           </Field>
-          <Field label="Aspect" htmlFor={ids.aspect} hint={forced ? 'Long-form is always 16:9.' : undefined}>
+          <Field label="Aspect" htmlFor={ids.aspect} hint={forced ? `This style is always .` : undefined}>
             <Select id={ids.aspect} value={aspect} disabled={Boolean(forced)} onChange={(e) => setAspect(e.target.value)}>
-              {opts.aspects.map((a) => <option key={a} value={a}>{a === '9:16' ? '9:16 Shorts' : a === '16:9' ? '16:9 Wide' : '1:1 Square'}</option>)}
+              {opts.aspects.map((a) => <option key={a} value={a} disabled={route ? !route.aspects.includes(a) : false}>{a === '9:16' ? '9:16 Shorts' : a === '16:9' ? '16:9 Wide' : '1:1 Square'}</option>)}
             </Select>
           </Field>
           <Field label="Music mood" htmlFor={ids.mood}>
@@ -217,7 +286,7 @@ function NewVideo({opts, onWritten}: {opts: Options; onWritten: (slug: string) =
           </Notice>
         ) : null}
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" icon={Wand} loading={busy} disabled={keyMissing} onClick={write}>{mode === 'script' ? 'Split Into Scenes' : 'Write Script'}</Button>
+          <Button variant="primary" icon={Wand} loading={busy} disabled={keyMissing || blocked} onClick={write}>{mode === 'script' ? 'Split Into Scenes' : 'Write Script'}</Button>
           <span className="text-[0.8125rem] text-fog">{keyMissing ? 'Disabled: add a Gemini key first.' : 'Takes about 20 seconds. Rendering is a separate step.'}</span>
         </div>
       </div>
