@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from audio_pipeline import make_voice_and_subs, mix_music_and_sfx, sfx  # noqa: E402
 from common import ROOT, db, paths, read_json, settings, write_json  # noqa: E402
+from media_pipeline.fetch_free_media import fetch_scene_media  # noqa: E402
 from pipeline import render  # noqa: E402
 from pipeline.router import route  # noqa: E402
 from pipeline.visuals import validate_script as validate_visuals  # noqa: E402
@@ -139,6 +140,8 @@ def produce(
     )
     r = route(style)
     run_dir = project / "assets"
+    for credit in fetch_scene_media(script, run_dir / "media", slug):  # image scenes without a photo
+        print(f"      media: {credit['source']} {credit['file']}", flush=True)
     for note in validate_visuals(script, r.look):  # text-only scenes become illustrated ones
         print(f"      visuals: {note}", flush=True)
 
@@ -177,8 +180,25 @@ def produce(
         print(f"[3/6] engine {r.engine}", flush=True)
         from engines import dispatch
 
+        if r.engine == "lemo_opuscar":
+            script.setdefault("lemo", {})["look"] = r.theme
         dispatch(r.engine, script=script, run_dir=run_dir, out_mp4=out_mp4, aspect=aspect)
-        print("[4/6] visual QA: n/a for this engine (inspect the video)", flush=True)
+        if r.engine != "lemo_opuscar":
+            print("[4/6] visual QA: n/a for this engine (inspect the video)", flush=True)
+        elif skip_qa:
+            print("[4/6] visual QA skipped", flush=True)
+        else:
+            from engines import lemo_opuscar_engine
+
+            # shortcut: lemo QA runs on the page after the film render, so --strict-qa fails the job but keeps the mp4
+            qa_report = lemo_opuscar_engine.qa(run_dir, project / "qa", aspect)
+            status = "PASS" if qa_report["ok"] else "ISSUES"
+            print(f"[4/6] visual QA {status} -> {project / 'qa' / 'report.json'}", flush=True)
+            for f in qa_report["frames"]:
+                for issue in f["issues"]:
+                    print(f"      {f['frame']}: {issue}", flush=True)
+            if strict_qa and not qa_report["ok"]:
+                raise RuntimeError("visual QA failed (--strict-qa); fix the scenes above and re-run")
     else:
         from media_pipeline.fetch_free_media import ensure_textures
 
@@ -228,7 +248,12 @@ def produce(
         from pipeline.thumbnail import make_thumbnail
 
         thumbnail = make_thumbnail(
-            slug=slug, text=thumb_text, aspect=aspect, script=script, run_dir=run_dir, theme=r.theme or r.look
+            slug=slug,
+            text=thumb_text,
+            aspect=aspect,
+            script=script,
+            run_dir=run_dir,
+            theme=r.look if r.engine == "lemo_opuscar" else (r.theme or r.look),  # lemo themes are look slugs, not Remotion themes
         )
     except Exception as exc:  # noqa: BLE001 - a missing thumbnail must not lose a finished render
         print(f"      thumbnail failed: {str(exc)[:200]}", flush=True)

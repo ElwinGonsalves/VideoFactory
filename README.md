@@ -52,6 +52,7 @@ video-factory is a creature stitched from independent open-source organs. Each d
 | Right hand | Manim | Math and algorithm animation |
 | Eyes | WatchVideo + PySceneDetect | Reading reference videos into a Style Blueprint |
 | Hands | Playwright (social-auto-upload) | Cookie-based uploads |
+| Spine graft | [Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar) | Renderer for the 12 `lemo_*` code-drawn film styles (newsreel, woodcut, shadow puppet, neon, pixel RPG and more) |
 
 `pipeline/router.py` picks the organs for a style, `make_video.py` runs them in order, and `pipeline/qa.py` checks the stills for clipping and Shorts safe zones before the final render. The studio parses each job's log into the 5-node stepper (`ui/studio.py`).
 
@@ -76,7 +77,7 @@ video-factory is a creature stitched from independent open-source organs. Each d
 | Media | `media_pipeline/fetch_free_media.py` | Keyless Wikimedia / Archive.org / NASA + `attribution.json`, hash cache, textures |
 | Studio | `studio/` | Remotion: `ConceptExplainer`, `VoxEditorial`, `WhiteboardDraw`, `UniversalCustom`, `Thumbnail`; frame-0 cover, maps, transitions |
 | Visual QA | `pipeline/qa.py` | Pixel checks for Shorts safe zones, clipping, empty frames, cover contrast |
-| Engines | `engines/` | Manim, handanim (+ MCP), explainroo, long-to-short clipper (optional speaker tracking), OpenMontage |
+| Engines | `engines/` | Manim, handanim (+ MCP), explainroo, long-to-short clipper (optional speaker tracking), OpenMontage, Lemo-Opuscar (`engines/lemo_film/` page + 12 looks) |
 | Scheduler | `scheduler/run_scheduler.py` | `schedule.yaml` + APScheduler + `state.sqlite`, retries, shared daily caps |
 | Publisher | `publisher/publish.py` | Cookie (social-auto-upload) or official API per platform, YouTube unlisted by default |
 
@@ -101,4 +102,4 @@ cd studio; npx tsc --noEmit; cd ..\frontend; npm run build   # tsc + vite build
 
 ## Licenses
 
-Our code: MIT. Brand profile from [claude-code-video-toolkit](https://github.com/digitalsamba/claude-code-video-toolkit) (MIT, see `studio/LICENSE-claude-code-video-toolkit`). Remotion is free for individuals and teams of up to 3 people; larger companies need a [company license](https://www.remotion.dev/license). Music tracks come from the YouTube Audio Library via [short-video-maker](https://github.com/gyoridavid/short-video-maker) and are free to use, including in monetized videos; fallback tracks keep their own CC0 / public-domain / CC BY licenses, credited in the upload description. Map outlines: [Natural Earth](https://www.naturalearthdata.com/) (public domain). Archive media keeps each item's own license, recorded in `attribution.json` and appended to upload descriptions.
+Our code: MIT. Brand profile from [claude-code-video-toolkit](https://github.com/digitalsamba/claude-code-video-toolkit) (MIT, see `studio/LICENSE-claude-code-video-toolkit`). Remotion is free for individuals and teams of up to 3 people; larger companies need a [company license](https://www.remotion.dev/license). Music tracks come from the YouTube Audio Library via [short-video-maker](https://github.com/gyoridavid/short-video-maker) and are free to use, including in monetized videos; fallback tracks keep their own CC0 / public-domain / CC BY licenses, credited in the upload description. The `lemo_*` styles use [Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar), cloned at setup and never copied in: its renderer code is MIT and runs from the clone; its style guides (CC BY-NC 4.0) are read at runtime only, as art direction for your own videos. Offering video-factory as a commercial service would need LemoLab's commercial licence (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#lemo-opuscar-engine)). Map outlines: [Natural Earth](https://www.naturalearthdata.com/) (public domain). Archive media keeps each item's own license, recorded in `attribution.json` and appended to upload descriptions.

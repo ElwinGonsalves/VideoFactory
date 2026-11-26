@@ -77,6 +77,11 @@ def cmd_write_script(a: argparse.Namespace) -> int:
             script["title"] = a.title[:100]
     script["platforms"] = a.platforms.split(",") if a.platforms else ["youtube"]
     script["language"] = language
+    for key in ("caption_style", "transition", "sfx"):  # unset keeps the route default
+        if getattr(a, key):
+            script[key] = getattr(a, key)
+    if a.clip_source:
+        script.setdefault("clip", {})["source"] = a.clip_source
     slug = explicit or title_slug(script["title"])  # the slug comes from the Title only, never prompt or script text
     proj = PROJECTS / slug
     proj.mkdir(parents=True, exist_ok=True)
@@ -153,6 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--overwrite", action="store_true")
     w.add_argument("--language", choices=list(voices.LANGUAGES), help="english | hinglish | hindi")
     w.add_argument("--voice", help="narrator id, e.g. hi-IN-SwaraNeural (default: the style's narrator)")
+    w.add_argument("--caption-style", help="word_highlight | phrase_box | minimal_editorial | none")
+    w.add_argument("--transition", help="hard_cut | fade | whip_pan | paper_slide | pen_draw (Remotion styles)")
+    w.add_argument("--sfx", choices=["auto", "none"])
+    w.add_argument("--clip-source", help="clip_repurpose: video URL or path")
     w.set_defaults(func=cmd_write_script)
     m = sub.add_parser("metadata")
     m.add_argument("--slug", required=True)

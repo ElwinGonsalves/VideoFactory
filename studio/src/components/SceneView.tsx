@@ -13,7 +13,7 @@ import {StickmanVisual} from './visuals/StickmanVisual';
 import {TimelineVisual} from './visuals/TimelineVisual';
 import {Card, DrawPath, Highlight, useProgress, useSpring} from './primitives';
 
-type Props = {visual: Visual; theme: Theme; brand: Brand; ratio: AspectRatio};
+type Props = {visual: Visual; theme: Theme; brand: Brand; ratio: AspectRatio; seed?: number};
 
 const Heading: React.FC<{theme: Theme; brand: Brand; text: string; size?: number}> = ({theme, brand, text, size}) => (
   <div
@@ -86,8 +86,8 @@ const ImageView: React.FC<Props> = ({visual, theme, brand}) => {
     </Card>
   );
 };
-/** Boxes connected by arrows that draw on one after another. */
-const Flow: React.FC<Props> = ({visual, theme, brand, ratio}) => {
+/** Boxes connected by arrows that draw on one after another; `seed % 3` picks square, rounded or slanted boxes. */
+const Flow: React.FC<Props> = ({visual, theme, brand, ratio, seed = 0}) => {
   const items = visual.items ?? [];
   const portrait = isPortrait(ratio);
   const box = {w: portrait ? 700 : 360, h: 150, gap: portrait ? 70 : 90};
@@ -104,7 +104,12 @@ const Flow: React.FC<Props> = ({visual, theme, brand, ratio}) => {
           const y = portrait ? i * (box.h + box.gap) : 10;
           const delay = i * 18;
           const shown = frame >= delay;
-          const r = `M${x} ${y} h${box.w} v${box.h} h${-box.w} z`;
+          const c = 40; // corner radius / slant
+          const r = [
+            `M${x} ${y} h${box.w} v${box.h} h${-box.w} z`,
+            `M${x + c} ${y} h${box.w - 2 * c} a${c} ${c} 0 0 1 ${c} ${c} v${box.h - 2 * c} a${c} ${c} 0 0 1 ${-c} ${c} h${-(box.w - 2 * c)} a${c} ${c} 0 0 1 ${-c} ${-c} v${-(box.h - 2 * c)} a${c} ${c} 0 0 1 ${c} ${-c} z`,
+            `M${x + c} ${y} h${box.w - c} l${-c} ${box.h} h${-(box.w - c)} z`,
+          ][seed % 3];
           const arrow = portrait
             ? `M${x + box.w / 2} ${y + box.h} v${box.gap}`
             : `M${x + box.w} ${y + box.h / 2} h${box.gap}`;

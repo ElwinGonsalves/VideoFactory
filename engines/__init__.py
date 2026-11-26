@@ -22,6 +22,7 @@ _MODULES = {
     "manim": "engines.manim_engine",
     "clipper": "engines.clipper_engine",
     "openmontage": "engines.openmontage_engine",
+    "lemo_opuscar": "engines.lemo_opuscar_engine",
 }
 
 

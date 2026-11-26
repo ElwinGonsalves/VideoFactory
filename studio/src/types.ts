@@ -97,6 +97,8 @@ export type VideoProps = {
   /** Frame-0 cover: 2-5 word hook shown full-contrast for the first 0.5 s. Empty = no cover. */
   coverText?: string;
   transition?: TransitionStyle;
+  /** Per-video seed (sha256 of the slug): varies hand-drawn wobble and layouts between videos, fixed within one. */
+  seed?: number;
   /** Visual QA: render background only, so a pixel diff isolates content. */
   qaHideContent?: boolean;
 };

@@ -75,6 +75,16 @@ def test_engines_endpoint_lists_the_stitched_organs(client: TestClient) -> None:
         assert set(e) >= {"key", "name", "organ", "role", "ok", "detail", "required"}
 
 
+def test_engine_detail_names_the_checkout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    root = tmp_path / ".worktrees" / "halloween-theme"
+    (root / "studio").mkdir(parents=True)
+    monkeypatch.setattr(studio, "ROOT", root)
+    monkeypatch.setattr(studio, "STUDIO", root / "studio")
+    remotion = next(e for e in studio.engines(force=True) if e["key"] == "remotion")
+    studio._ENGINE_CACHE.update(at=0.0, data=None)
+    assert not remotion["ok"] and "checkout: .worktrees/halloween-theme" in remotion["detail"]
+
+
 # ------------------------------------------------------------------ studio / onboarding / demo
 def test_studio_status_shape(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(server, "_upcoming", lambda limit=6: ([], 0))

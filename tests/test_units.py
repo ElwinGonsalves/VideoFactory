@@ -8,6 +8,7 @@ from analyzer.analyze_reference import aspect_of, pacing, sheet_count
 from audio_pipeline.make_voice_and_subs import language_from_voice, resolve_model, scene_texts
 from audio_pipeline.mix_music_and_sfx import build_filter
 from engines.clipper_engine import best_window
+from engines.explainroo_engine import build_files
 from pipeline.render import build_props
 from pipeline.router import route
 
@@ -75,3 +76,20 @@ def test_build_props_uses_audio_clock() -> None:
     assert props["durationSec"] == 4.5 and props["scenes"][-1]["end"] == 4.5
     assert props["scenes"][1]["visual"] == {"type": "headline", "heading": "b"}
     assert props["audioSrc"] == "assets/t/mixed_master.wav"
+    again = build_props(script, timing, [], aspect_ratio="16:9", caption_style="none", theme=None, asset_prefix="a")
+    other = build_props({**script, "slug": "u"}, timing, [], aspect_ratio="16:9", caption_style="none", theme=None,
+                        asset_prefix="a")  # fmt: skip
+    assert props["seed"] == again["seed"] != other["seed"] and 0 < props["seed"] < 2**28
+
+
+def test_explainroo_files_follow_the_script() -> None:
+    script = {
+        "title": 'Why "bees" dance',
+        "scenes": [
+            {"narration": "Bees {talk} with dances.", "visual": {"type": "headline", "heading": "Bee talk"}},
+            {"narration": "The waggle points to food.", "visual": {"type": "bullets", "items": ["angle", "length"]}},
+        ],
+    }
+    md, js = build_files(script)
+    assert "Bees talk with dances." in md and "The waggle points to food." in md and "## s1" in md
+    assert "s0(s)" in js and "s1(s)" in js and "goes here" not in js and '"Bee talk"' in js and '"length"' in js

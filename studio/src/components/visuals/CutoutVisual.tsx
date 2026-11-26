@@ -5,9 +5,9 @@ import {IconAt, Lines, Stage, designSize, wrapLines} from './common';
 import type {VisualProps} from './common';
 
 /** Torn-edge polygon points for a w x h sheet (deterministic jitter). */
-const torn = (w: number, h: number): string => {
+const torn = (w: number, h: number, seed = 0): string => {
   const pts: string[] = [];
-  const j = (i: number) => ((i * 37) % 11) - 5;
+  const j = (i: number) => ((i * 37 + seed) % 11) - 5;
   for (let x = 0; x <= w; x += 40) pts.push(`${x},${j(x / 40)}`);
   for (let y = 40; y <= h; y += 40) pts.push(`${w + j(y / 40 + 3)},${y}`);
   for (let x = w; x >= 0; x -= 40) pts.push(`${x},${h + j(x / 40 + 7)}`);
@@ -16,7 +16,7 @@ const torn = (w: number, h: number): string => {
 };
 
 /** Vox-style paper cutout: a taped, slightly rotated sheet with a print photo or big icon and a serif caption. */
-export const CutoutVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
+export const CutoutVisual: React.FC<VisualProps> = ({visual, theme, ratio, seed = 0}) => {
   const {W, H, portrait} = designSize(ratio);
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -28,12 +28,13 @@ export const CutoutVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
   const Icon = resolveIcon(visual.icon);
   const caption = visual.heading ?? visual.text ?? '';
   const photoH = portrait ? 560 : 470;
-  const rot = -2.2 + (1 - s) * -6;
+  const tilt = [-2.2, 1.8, -3.4, 2.6, -1.2][seed % 5]; // the sheet lands at a different angle per scene
+  const rot = tilt + (1 - s) * -6;
   return (
     <Stage ratio={ratio}>
       <g transform={`translate(${W / 2} ${H / 2}) rotate(${rot}) scale(${0.85 + 0.15 * s}) translate(${-W / 2} ${-H / 2})`} opacity={Math.min(1, s * 1.6)}>
-        <polygon points={torn(sheetW, sheetH)} transform={`translate(${x + 14} ${y + 18})`} fill="rgba(0,0,0,0.22)" />
-        <polygon points={torn(sheetW, sheetH)} transform={`translate(${x} ${y})`} fill="#fffdf6" />
+        <polygon points={torn(sheetW, sheetH, seed)} transform={`translate(${x + 14} ${y + 18})`} fill="rgba(0,0,0,0.22)" />
+        <polygon points={torn(sheetW, sheetH, seed)} transform={`translate(${x} ${y})`} fill="#fffdf6" />
         {visual.src ? (
           <foreignObject x={x + 40} y={y + 50} width={sheetW - 80} height={photoH}>
             <Img src={staticFile(visual.src)} style={{width: '100%', height: '100%', objectFit: 'cover', display: 'block', border: '8px solid #fff', boxSizing: 'border-box'}} />

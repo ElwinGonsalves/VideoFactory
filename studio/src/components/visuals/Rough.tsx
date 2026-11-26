@@ -5,7 +5,10 @@ import {useProgress} from '../primitives';
 
 const gen = rough.generator();
 
-/** Deterministic hand-drawn shapes (fixed seed) so every frame of a scene draws the same wobble. */
+/**
+ * Deterministic hand-drawn shapes so every frame of a scene draws the same wobble. Callers pass
+ * `{seed: base + offset}` (base = VisualProps.seed) so different videos wobble differently; never pass 0 (rough.js = random).
+ */
 export const shapes = {
   rect: (x: number, y: number, w: number, h: number, o: Options = {}): Drawable =>
     gen.rectangle(x, y, w, h, {seed: 7, roughness: 1.5, bowing: 1.2, ...o}),

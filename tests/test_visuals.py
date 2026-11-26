@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from audio_pipeline import sfx
 from common import ROOT, read_json
 from llm import tasks as T
@@ -39,9 +41,53 @@ def test_validate_script_reports_changes() -> None:
     assert all(s["visual"]["type"] in CONCRETE for s in script["scenes"])
 
 
+def test_image_without_src_becomes_concrete() -> None:
+    assert ensure_concrete({"type": "image", "heading": "Old mills"}, "n", "vox")["type"] == "cutout"
+    photo = {"type": "image", "src": "assets/x/media/a.jpg", "heading": "Old mills"}
+    assert ensure_concrete(photo, "n", "vox") == photo
+
+
+def test_scene_media_pick_varies_by_slug(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from media_pipeline import fetch_free_media as fm
+
+    recs = [{"source": "wikimedia", "file": f"{c}.jpg", "url": c, "author": "A", "license": "CC0"} for c in "abcd"]
+    monkeypatch.setattr(fm, "fetch", lambda *a, **k: recs)
+    picks = set()
+    for slug in ("mills-001", "mills-002", "mills-003", "mills-004"):
+        script = {"scenes": [{"narration": "n", "visual": {"type": "image", "heading": "1920s textile mill"}}]}
+        credits = fm.fetch_scene_media(script, tmp_path, slug)
+        src = script["scenes"][0]["visual"]["src"]
+        assert len(credits) == 1 and src == f"assets/{slug}/media/{credits[0]['file']}"
+        picks.add(credits[0]["file"])
+    assert len(picks) > 1
+
+
 def test_pick_icon_falls_back() -> None:
     assert pick_icon("The loan was repaid") == "wallet"
-    assert pick_icon("zzz") == "sparkles"
+    assert [pick_icon("zzz", index=i) for i in range(3)] == ["sparkles", "lightbulb", "target"]
+    assert pick_icon("zzz", exclude={"sparkles"}) == "lightbulb"
+    assert pick_icon("Money", exclude={"coins"}) == "coins"  # no other hit: the repeat beats an unrelated icon
+    assert len(ICON_NAMES) >= 60
+
+
+def test_no_icon_repeats_within_a_script() -> None:
+    heads = ["Money and the world", "Money over time", "Money and people", "Money and power"]
+    script = {"scenes": [{"narration": "n", "visual": {"type": "headline", "heading": h}} for h in heads]}
+    validate_script(script, "concept")
+    icons = [s["visual"]["icon"] for s in script["scenes"]]
+    assert icons[0] == "coins" and len(set(icons)) == 4
+
+
+@pytest.mark.parametrize("look", ["concept", "vox", "whiteboard"])
+def test_no_two_consecutive_upgraded_types(look: str) -> None:
+    lines = ["Prices rise, and wages lag behind.", "Banks lend more, so debt grows fast.",
+             "In 2008 the bubble burst, and 9 million homes were lost.", "Rates fell, but rents kept climbing."]  # fmt: skip
+    script = {"scenes": [{"narration": n, "visual": {"type": "headline", "heading": f"Part {i}"}}
+                         for i, n in enumerate(lines)]}  # fmt: skip
+    validate_script(script, look)
+    types = [s["visual"]["type"] for s in script["scenes"]]
+    assert all(a != b for a, b in zip(types, types[1:], strict=False)), types
+    assert all(t in CONCRETE for t in types)
 
 
 def test_normalizer_keeps_new_visual_types() -> None:

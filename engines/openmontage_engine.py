@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from common import ROOT, read_json, write_json
-from media_pipeline.fetch_free_media import fetch
+from media_pipeline.fetch_free_media import fetch_scene_media
 from pipeline import render as remotion
 
 OM = ROOT / "engines" / "openmontage"
@@ -33,25 +33,9 @@ def pipelines() -> list[str]:
 def render(script: dict[str, Any], run_dir: Path, out_mp4: Path, aspect: str) -> Path:
     cfg = script.get("openmontage") or {}
     slug = out_mp4.stem
-    media_dir = run_dir / "media"
-    credits: list[dict[str, Any]] = []
-    scenes = []
-    for spec in script.get("scenes", []):
-        spec = dict(spec)
-        query = spec.get("media_query")
-        if query and not spec.get("visual"):
-            got = fetch(query, media_dir, count=1, media_type="image")
-            if got:
-                item = got[0]
-                credits.append(item)
-                spec["visual"] = {
-                    "type": "image",
-                    "src": f"assets/{slug}/media/{Path(item['file']).name}",
-                    "heading": spec.get("heading", ""),
-                    "credit": f"{item.get('author', '')} / {item.get('license', '')}",
-                }
-        scenes.append(spec)
-    plan = {**script, "scenes": scenes, "openmontage_pipeline": cfg.get("pipeline", "hybrid")}
+    plan = {**script, "scenes": [dict(s) for s in script.get("scenes", [])]}
+    fetch_scene_media(plan, run_dir / "media", slug)  # no-op for scenes make_video already filled
+    plan["openmontage_pipeline"] = cfg.get("pipeline", "hybrid")
     write_json(run_dir / "production_plan.json", plan)
 
     prefix = remotion.stage_assets(run_dir, slug)

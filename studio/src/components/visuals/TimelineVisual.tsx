@@ -15,7 +15,7 @@ export const eventsOf = (v: VisualProps['visual']): TimelineEvent[] => {
 };
 
 /** Dated milestones along a hand-drawn line (vertical in 9:16, horizontal otherwise). */
-export const TimelineVisual: React.FC<VisualProps> = ({visual, theme, ratio}) => {
+export const TimelineVisual: React.FC<VisualProps> = ({visual, theme, ratio, seed = 0}) => {
   const {W, H, portrait} = designSize(ratio);
   const frame = useCurrentFrame();
   const events = eventsOf(visual);
@@ -25,7 +25,7 @@ export const TimelineVisual: React.FC<VisualProps> = ({visual, theme, ratio}) =>
     <Stage ratio={ratio}>
       {title ? <Lines x={W / 2} y={portrait ? 100 : 80} lines={wrapLines(title, portrait ? 22 : 44, 2)} size={portrait ? 64 : 58} fill={theme.text} font={theme.headingFont} /> : null}
       <RoughDraw
-        drawable={portrait ? shapes.line(260, 230, 260, H - 70, {seed: 2}) : shapes.line(120, H / 2 + 20, W - 120, H / 2 + 20, {seed: 2})}
+        drawable={portrait ? shapes.line(260, 230, 260, H - 70, {seed: seed + 2}) : shapes.line(120, H / 2 + 20, W - 120, H / 2 + 20, {seed: seed + 2})}
         color={theme.text} width={8} delay={0} duration={28}
       />
       {events.map((e, i) => {
@@ -33,10 +33,10 @@ export const TimelineVisual: React.FC<VisualProps> = ({visual, theme, ratio}) =>
         const x = portrait ? 260 : 220 + t * (W - 440);
         const y = portrait ? 290 + t * (H - 440) : H / 2 + 20;
         const delay = 12 + i * 14;
-        const up = i % 2 === 0;
+        const up = (i + seed) % 2 === 0; // the seed flips which events sit above the line
         return (
           <g key={`${e.when}-${i}`}>
-            <RoughDraw drawable={shapes.circle(x, y, 64, {seed: 70 + i, fill: theme.accent, fillStyle: 'solid'})} color={theme.accent} width={4} delay={delay} duration={10} />
+            <RoughDraw drawable={shapes.circle(x, y, 64, {seed: seed + 70 + i, fill: theme.accent, fillStyle: 'solid'})} color={theme.accent} width={4} delay={delay} duration={10} />
             {frame >= delay + 6 ? (
               portrait ? (
                 <g>

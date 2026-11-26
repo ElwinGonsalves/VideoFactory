@@ -8,7 +8,7 @@ import {api, type Job, type Options, type ProjectRow, type Script} from '../lib/
 import {safeHref, titleCase} from '../lib/format';
 import {href, navigate, useApi, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
-import {styleInfo} from '../lib/styles';
+import {styleCredit, styleInfo} from '../lib/styles';
 
 /*
  * The Operating Table: every written script lands here. Pick one from the slab, adjust scenes and the
@@ -119,7 +119,7 @@ function Editor({slug, opts, onSaved}: {slug: string; opts: Options; onSaved: ()
     <Panel
       id="editor"
       title={<span className="[overflow-wrap:anywhere]">{script.title || slug}</span>}
-      description={<>{styleInfo(String(script.style ?? '')).name} · {script.aspect_ratio} · {scenes.length} scenes {dirty ? <Badge tone="candle" className="ml-1">Unsaved</Badge> : null}</>}
+      description={<><span title={styleCredit(String(script.style ?? ''))}>{styleInfo(String(script.style ?? '')).name}</span> · {script.aspect_ratio} · {scenes.length} scenes {dirty ? <Badge tone="candle" className="ml-1">Unsaved</Badge> : null}</>}
       action={
         <div className="flex flex-wrap gap-2">
           <Button icon={Save} disabled={!dirty} onClick={() => act(async () => { await save(); toast('Saved.', 'ok'); })}>Save</Button>

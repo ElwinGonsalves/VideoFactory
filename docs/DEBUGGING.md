@@ -161,6 +161,9 @@ Never commit `publisher/**/cookies/`. `.gitignore` excludes them; check with `gi
 | explainroo first render is slow | It downloads its voice runtime/model once (~100 MB, `~/.cache/explainroo`) |
 | `Timed out after 30000ms while setting up the headless browser` | Remotion Chrome start-up under memory pressure. `render_video` retries once with `--concurrency=2`; close heavy apps or pass `--concurrency 2` |
 | Clipper crops off the speaker | Turn on speaker tracking (Settings → Video defaults, or `"clip": {"speaker_tracking": true}`). It follows the largest face per shot; `speaker_tracking.json` in assets shows the positions |
+| Stitched Engines shows 5/8 (or fewer than 9/9) | The server runs from a checkout (often a git worktree) where `python scripts/bootstrap.py` has not run, so `studio/node_modules`, the cloned engines or Chromium are missing there. Each down engine's detail ends with `(checkout: <folder>)`; run `python scripts/bootstrap.py --studio --engines --publisher` in that folder |
+| Lemo-Opuscar cards are greyed out | `engines/lemo_opuscar/` or its `node_modules/playwright-core` is missing. Run `python scripts/bootstrap.py --engines` (it never runs the clone's `setup.sh`) |
+| lemo render: `Unable to capture screenshot` | Headless Chromium under memory/GPU load. The adapter retries once with 1 worker; close heavy apps if it fails again |
 | Manim/handanim video has no captions | Captions are burned in from `assets/captions.json` by `engines.mux_audio`; check that file exists |
 | Map scene shows no countries | Codes must be ISO A3 (`USA`, `IND`, `GBR`). `studio/public/geo/countries.geojson` must exist (`python scripts/fetch_geo.py`) |
 

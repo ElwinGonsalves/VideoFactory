@@ -214,6 +214,14 @@ def check_assets() -> None:
             required=False,
             hint="python scripts/bootstrap.py --engines",
         )
+    from engines import lemo_opuscar_engine
+
+    check(
+        "engine lemo_opuscar (renderer + deps + chromium-headless-shell)",
+        lemo_opuscar_engine.ready(),
+        required=False,
+        hint="python scripts/bootstrap.py --engines",
+    )
 
 
 def check_v2() -> None:

@@ -24,6 +24,8 @@ video-factory turns a prompt, a `script.json`, a scheduled job, or reference vid
    3 pipeline/router.py                     style ─► engine, composition, transition, look
    4 pipeline/render.py + pipeline/qa.py    cover + 4 stills, pixel checks ─► qa/report.json
    5 Remotion (studio/) or engines/*        ─► output/<id>/<id>.mp4 (H.264 yuv420p + AAC, faststart)
+     lemo_* styles: engines/lemo_opuscar_engine.py copies engines/lemo_film/ + film.json to assets/lemo/,
+     node engines/lemo_opuscar/core/render/video.mjs ─► silent.mp4, engines.mux_audio adds our audio + captions
    6 pipeline/thumbnail.py + llm.tasks      ─► output/<id>/<id>.thumb.jpg, .meta.json
                                     │
    publisher/publish.py ── cookie (social-auto-upload) | api (official_apis.py) ──► YouTube / Instagram / TikTok
@@ -46,7 +48,8 @@ Audio is the master clock: scene start/end times in `timing.json` come from the 
 | `media_pipeline/` | Keyless archive fetcher, URL-hash cache, offline textures |
 | `pipeline/` | Router, render/QA/validation, `qa.py` pixel checks, `thumbnail.py` |
 | `studio/` | Remotion: 4 video compositions + `Thumbnail`, shared components, `scripts/stills.mjs` |
-| `engines/` | Manim, handanim, explainroo, clipper (speaker tracking), OpenMontage; shared caption burn-in |
+| `engines/` | Manim, handanim, explainroo, clipper (speaker tracking), OpenMontage, Lemo-Opuscar (`lemo_opuscar_engine.py`); shared caption burn-in |
+| `engines/lemo_film/` | Our MIT film page for the Lemo-Opuscar renderer: `index.html`, `film.js` (clock, hook card, captions), `kit.js` (layouts per visual type inside the safe zone of each aspect; all 12 looks checked at 9:16, 16:9 and 1:1), `looks/<id>.js` (one file per `lemo_*` style) |
 | `scheduler/` | `schedule.yaml` + APScheduler daemon + `state.sqlite` |
 | `publisher/` | `publish.py`, `official_apis.py`, `post_log.py`; vendored `social-auto-upload` |
 | `scripts/` | `doctor.py`, `smoke_test.py`, `bootstrap.py`, `setup_repos.ps1/.sh`, `seed_music.py`, `install_skills.py`, `fetch_geo.py` |
@@ -59,7 +62,7 @@ Audio is the master clock: scene start/end times in `timing.json` come from the 
 | `batch/` | `sheet.py` (xlsx/csv/Google Sheets), `run.py` (one video at a time) |
 | `config/` | `settings.json` preferences, `secrets/` OAuth files (ignored) |
 
-Gitignored and recreated by `python scripts/bootstrap.py`: `.venv`, `node_modules`, vendored repos (`engines/openmontage`, `engines/explainroo`, `engines/clipper`, `publisher/social-auto-upload`), music MP3s, textures, the SFX library, caches, logs, `.env`, `config/`, cookies.
+Gitignored and recreated by `python scripts/bootstrap.py`: `.venv`, `node_modules`, vendored repos (`engines/openmontage`, `engines/explainroo`, `engines/clipper`, `engines/lemo_opuscar`, `publisher/social-auto-upload`), music MP3s, textures, the SFX library, caches, logs, `.env`, `config/`, cookies.
 
 ## v2 additions
 
@@ -86,11 +89,18 @@ Gitignored and recreated by `python scripts/bootstrap.py`: `.venv`, `node_module
 `frontend/` is a React app (hash routes `#/create`, `#/ideas`, `#/batch`, `#/library`, `#/schedule`, `#/settings`). `ui/server.py` serves `frontend/dist/index.html` at `/` with the session token injected, `/assets/*` and `/styles/*` from the build, and the old UI at `/classic`. Visual rules: `DESIGN.md`. Spec: `.kiro/specs/studio-ui-v3/`.
 
 - `GET /api/studio`: one 2 s poll for the header Status Pill and the Activity Drawer: `now`, `running`, `queued`, `upcoming` slots from the schedule, `recent` jobs, `daemon`, and the 5 pipeline `nodes`. `ui/studio.py:parse_progress` maps `make_video.py`'s `[N/6]` markers and Remotion's `Rendered n/m` onto Script, Voice, Music+SFX, Render and QA.
-- `GET /api/engines?refresh=`: health of the 8 stitched engines (cached 60 s).
+- `GET /api/engines?refresh=`: health of the 9 stitched engines (cached 60 s). A down engine's detail names the checkout it was checked in.
+- `GET /api/options`: styles, templates, voices and `lemo.available` (the Create page disables the Lemo-Opuscar cards when it is false).
 - `GET /api/onboarding`: key status, engine summary and what Judge Demo Mode can show (`demo_assets()`, real files only).
 - `GET /api/demo/batch`: the sample workbook validated like an upload.
 
 Rendering inside OneDrive: `pipeline/render.py:public_dir()` mirrors `studio/public` to `~/.video-factory/remotion-public` and passes `--public-dir` (Remotion's bundler fails on OneDrive reparse points).
+
+## Lemo-Opuscar engine
+
+The 12 `lemo_*` styles render through [Lemo-Opuscar by Lemomo (LemoLab)](https://github.com/lemomo-ai/lemo-opuscar), cloned by `python scripts/bootstrap.py --engines` into the gitignored `engines/lemo_opuscar/`. Bootstrap runs only `npm install --no-audit --no-fund` and the `chromium-headless-shell` install inside the clone; it never runs the clone's `setup.sh` or its Python tiers. `pipeline/router.py` maps each style to `Route("lemo_opuscar", None, "phrase_box", theme=<lemo style folder>)`. The adapter writes `film.json` (scenes, visuals, timing, captions, look, a seed from the slug), copies our page from `engines/lemo_film/` and the scene photos next to it, and runs the clone's MIT `core/render/video.mjs`. Our audio pipeline, captions, thumbnail, metadata and Library stay in charge. After the film render, `qa()` takes the same cover + 4 QA stills as Remotion with `core/render/still.mjs`, each with a `?qa=bg` twin (ground and post effects only), and runs `pipeline/qa.py` on them into `qa/report.json`; captions are burned in later, so they are not in those stills, and `--strict-qa` fails the job after the mp4 is written. `stills()` also renders the style cards (`scripts/render_style_cards.py --lemo`). The engine is the 9th organ in Stitched Engines (optional); it counts as alive only when the renderer, its `node_modules` and the `chromium-headless-shell` revision named in its `playwright-core/browsers.json` are all installed.
+
+**Licence.** The clone's code (`core/`, renderer, `lib.js`) is MIT and its fonts are OFL; we call it from the clone and do not vendor it. Its Markdown (`STYLE.md`, guides) and image prompts are CC BY-NC 4.0. They are never copied into this repo, logged or stored in `script.json`. For `lemo_*` styles, `llm/tasks.py:_lemo_direction` reads up to 2,500 characters of that style's `STYLE.md` at runtime and sends it only to the user's own LLM provider, as art direction for the user's own film. `style.json` metadata is JSON data under MIT. Every place the styles appear (Create cards, tab hints, docs, and as a tooltip on style names in Library, Render, Ideas and Activity) carries the credit line "Lemo-Opuscar by Lemomo (LemoLab)" linked to https://github.com/lemomo-ai/lemo-opuscar. If video-factory is ever offered as a commercial service, the runtime use of `STYLE.md` needs LemoLab's commercial licence.
 
 ## Studio (Remotion)
 
@@ -136,7 +146,7 @@ Normalizers clip every string, coerce chart values to numbers, drop invalid visu
   "title": "string (<=100 chars)",
   "cover_text": "2-5 word frame-0 hook ('' disables the cover)",
   "description": "string", "tags": ["..."],
-  "style": "concept_explainer | case_study | kinetic_type | ui_demo | vox_documentary | editorial_map | news_breakdown | whiteboard | hand_drawn | sketch | explainroo | handanim | math_science | algorithm | clip_repurpose | hybrid_or_custom | openmontage",
+  "style": "concept_explainer | case_study | kinetic_type | ui_demo | vox_documentary | editorial_map | news_breakdown | whiteboard | hand_drawn | sketch | explainroo | handanim | math_science | algorithm | clip_repurpose | hybrid_or_custom | openmontage | reference_blueprint | long_form | lemo_oscilloscope_math | lemo_transit_map | lemo_newsreel | lemo_chalkboard | lemo_watercolor | lemo_risograph | lemo_woodcut | lemo_shadow_puppet | lemo_pop_art | lemo_neon_tubes | lemo_ascii_crt | lemo_pixel_rpg",
   "aspect_ratio": "9:16 | 16:9 | 1:1",
   "music_mood": "chill | documentary | upbeat | dramatic",
   "caption_style": "word_highlight | phrase_box | minimal_editorial | none",
@@ -166,7 +176,8 @@ Normalizers clip every string, coerce chart values to numbers, drop invalid visu
   "handanim": { "file": "engines/handanim_scenes/whiteboard_scene.py" },
   "explainroo": { "project": "projects/<slug>/explainroo", "workers": 2, "quality": "fast", "watermark": false },
   "clip": { "source": "url-or-file", "min_sec": 15, "max_sec": 45, "speaker_tracking": false },
-  "openmontage": { "pipeline": "documentary-montage", "theme": "vox" }
+  "openmontage": { "pipeline": "documentary-montage", "theme": "vox" },
+  "lemo": { "look": "newsreel" }   // optional; lemo_* routes set it from the style
 }
 ```
 
