@@ -31,6 +31,7 @@ ENGINES = {
     "engines/openmontage": "https://github.com/OpenMontageInc/OpenMontage.git",
     "engines/explainroo": "https://github.com/vincentsch/explainroo.git",
     "engines/clipper": "https://github.com/AbdulSamad94/clipsmith.git",
+    "engines/lemo_opuscar": "https://github.com/lemomo-ai/lemo-opuscar.git",
 }
 PUBLISHER = ("publisher/social-auto-upload", "https://github.com/dreammis/social-auto-upload.git")
 
@@ -111,6 +112,11 @@ def do_engines() -> None:
     # explainroo is a Node app; its voice runtime/model download on first render (~100 MB, user cache).
     if (ROOT / "engines" / "explainroo" / "package.json").exists():
         sh([NPM, "install", "--no-audit", "--no-fund"], cwd=ROOT / "engines" / "explainroo", check=False)
+    # lemo-opuscar: only the renderer's deps (the two reviewed commands of its setup.sh deps); never setup.sh itself.
+    lemo = ROOT / "engines" / "lemo_opuscar"
+    if (lemo / "package.json").exists():
+        sh([NPM, "install", "--no-audit", "--no-fund"], cwd=lemo, check=False)
+        sh(["node", "node_modules/playwright-core/cli.js", "install", "chromium-headless-shell"], cwd=lemo, check=False)
 
 
 def do_publisher() -> None:
