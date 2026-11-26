@@ -606,7 +606,12 @@ def write_script(
 
 VISUAL_GUIDE = (
     "headline (<=6 words), stat (value + label), bullets (<=4 short items), chart (2-6 numeric points), "
-    "flow (3-4 one-word steps), quote, map (ISO A3 country codes), image (add media_query for an archive photo)."
+    "flow (3-4 one-word steps), quote, map (ISO A3 country codes), image (add media_query for an archive photo), "
+    "counter (a number that counts up: value + label), diagram (an icon hub with 2-6 labelled items), "
+    "timeline (2-5 items as 'when: what'), cutout (a paper cutout with an icon and a caption), "
+    "sketch (a hand-drawn icon with up to 4 draw_cues), stickman (a pose and a short speech bubble). "
+    "Prefer the drawn types over headline/bullets/quote, give sketch, cutout and diagram an icon that fits the "
+    "scene (a different icon in every scene), and never use the same visual type in two consecutive scenes."
 )
 
 

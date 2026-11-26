@@ -110,6 +110,39 @@ def _look_type(look: str) -> str:
     return {"vox": "cutout", "whiteboard": "sketch"}.get(look, "sketch")
 
 
+# The look's choices, in order, when the previous scene already has the upgraded type.
+ALTERNATES: dict[str, tuple[str, ...]] = {
+    "concept": ("diagram", "sketch", "counter"),
+    "vox": ("cutout", "timeline"),
+    "whiteboard": ("sketch", "diagram", "stickman"),
+}
+_NUMBER = re.compile(r"[$€£]?\d[\d,.]*(?:\s?(?:%|x|k|m|bn|million|billion)\b)?", re.I)
+
+
+def _clauses(text: str) -> list[str]:
+    """Up to 4 short labels (first 4 words of each clause) for a diagram or timeline drawn from narration."""
+    parts = re.split(r"[.;:!?,]|\b(?:and|but|so|then)\b", text)
+    return [" ".join(p.split()[:4]) for p in parts if len(p.split()) >= 2][:4]
+
+
+def _alternate(out: dict[str, Any], narration: str, look: str, prev: str) -> dict[str, Any]:
+    """The first of the look's other types that has the data it needs, else `out` unchanged."""
+    heading = out.get("heading", "")
+    items = out.get("draw_cues") or out.get("items") or _clauses(narration)
+    for kind in ALTERNATES.get(look, ALTERNATES["concept"]):
+        if kind == prev:
+            continue
+        if kind in ("sketch", "cutout"):
+            return {**out, "type": kind}
+        if kind in ("diagram", "timeline") and len(items) >= 2:
+            return {"type": kind, "heading": heading, "icon": out.get("icon"), "items": list(items)[:4]}
+        if kind == "counter" and (m := _NUMBER.search(f"{heading} {narration}")):
+            return {"type": "counter", "value": m.group().strip(), "label": heading}
+        if kind == "stickman":
+            return {"type": "stickman", "pose": "point", "bubble": heading[:60]}
+    return out
+
+
 def ensure_concrete(
     visual: dict[str, Any],
     narration: str,
@@ -117,9 +150,11 @@ def ensure_concrete(
     *,
     used: set[str] | frozenset[str] = frozenset(),
     index: int = 0,
+    prev: str | None = None,
 ) -> dict[str, Any]:
     """Return a visual that draws something. Concrete visuals pass through (an icon is added where useful).
-    `used` holds the icons earlier scenes took, so the picked icon differs while another keyword hits."""
+    `used` holds the icons earlier scenes took, so the picked icon differs while another keyword hits.
+    `prev` is the previous scene's type: an upgraded scene takes another type of the look instead of repeating it."""
     v = dict(visual)
     kind = v.get("type", "headline")
     if kind == "image" and not v.get("src"):  # no photo was found: draw the look's concrete type instead
@@ -139,31 +174,34 @@ def ensure_concrete(
             v["icon"] = icon_for()
         return v
     icon = icon_for()
+    out: dict[str, Any]
     if kind == "bullets" and len(v.get("items") or []) >= 2:
-        return {**v, "type": "diagram", "icon": icon}
-    if kind == "quote":
+        out = {**v, "type": "diagram", "icon": icon}
+    elif kind == "quote":
         quote = v.get("text") or heading or narration
-        return {"type": "cutout", "heading": quote[:90], "label": v.get("label", ""), "icon": icon or "megaphone"}
-    out: dict[str, Any] = {"type": _look_type(look), "heading": heading[:60] or narration[:60], "icon": icon}
-    if v.get("items"):
-        out["draw_cues"] = [str(i)[:32] for i in v["items"][:4]]
-    if v.get("text") and v.get("heading"):
-        out["label"] = str(v["text"])[:60]
-    return out
+        out = {"type": "cutout", "heading": quote[:90], "label": v.get("label", ""), "icon": icon or "megaphone"}
+    else:
+        out = {"type": _look_type(look), "heading": heading[:60] or narration[:60], "icon": icon}
+        if v.get("items"):
+            out["draw_cues"] = [str(i)[:32] for i in v["items"][:4]]
+        if v.get("text") and v.get("heading"):
+            out["label"] = str(v["text"])[:60]
+    return _alternate(out, narration, look, prev) if prev and out["type"] == prev else out
 
 
 def validate_script(script: dict[str, Any], look: str = "concept") -> list[str]:
     """Upgrade every text-first scene in place. Returns a note per scene that was changed."""
     notes = []
     used: set[str] = set()
+    prev: str | None = None
     for i, scene in enumerate(script.get("scenes", [])):
         before = (scene.get("visual") or {}).get("type", "headline")
         scene["visual"] = ensure_concrete(
-            scene.get("visual") or {}, scene.get("narration", ""), look, used=used, index=i
+            scene.get("visual") or {}, scene.get("narration", ""), look, used=used, index=i, prev=prev
         )
         if scene["visual"].get("icon"):
             used.add(scene["visual"]["icon"])
-        after = scene["visual"]["type"]
+        after = prev = scene["visual"]["type"]
         if after != before:
             notes.append(f"scene {i + 1}: {before} -> {after} (text-only scenes are not allowed)")
     return notes

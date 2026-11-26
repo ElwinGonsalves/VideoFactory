@@ -78,6 +78,18 @@ def test_no_icon_repeats_within_a_script() -> None:
     assert icons[0] == "coins" and len(set(icons)) == 4
 
 
+@pytest.mark.parametrize("look", ["concept", "vox", "whiteboard"])
+def test_no_two_consecutive_upgraded_types(look: str) -> None:
+    lines = ["Prices rise, and wages lag behind.", "Banks lend more, so debt grows fast.",
+             "In 2008 the bubble burst, and 9 million homes were lost.", "Rates fell, but rents kept climbing."]  # fmt: skip
+    script = {"scenes": [{"narration": n, "visual": {"type": "headline", "heading": f"Part {i}"}}
+                         for i, n in enumerate(lines)]}  # fmt: skip
+    validate_script(script, look)
+    types = [s["visual"]["type"] for s in script["scenes"]]
+    assert all(a != b for a, b in zip(types, types[1:], strict=False)), types
+    assert all(t in CONCRETE for t in types)
+
+
 def test_normalizer_keeps_new_visual_types() -> None:
     v = T.normalize_visual({"type": "stickman", "pose": "dance", "bubble": "Hi"}, "n")
     assert v["pose"] == "idle" and v["bubble"] == "Hi"

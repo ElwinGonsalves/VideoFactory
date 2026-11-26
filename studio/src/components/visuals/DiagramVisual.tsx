@@ -35,6 +35,9 @@ export const DiagramVisual: React.FC<VisualProps> = ({visual, theme, ratio, seed
       }
     }
   }
+  // An even node count puts a node straight below the hub: keep its (up to 2-line) label inside the stage.
+  const bottomLabel = hub.y + ry + nodeR + 50 + 42 + 14;
+  if (n % 2 === 0 && bottomLabel > H) ry -= bottomLabel - H;
   return (
     <Stage ratio={ratio}>
       {title ? (
