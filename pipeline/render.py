@@ -245,7 +245,12 @@ def render_video(composition: str, props_file: Path, out_mp4: Path, concurrency:
         # Under memory pressure Chrome can miss Remotion's 30 s startup window. One retry with
         # fewer parallel tabs fixes it; any other failure is re-raised unchanged.
         # The same pressure shows up as "takes a long time to load" when the page misses its props timeout.
-        slow = ("setting up the headless browser", "takes a long time to load", "browser is not responding")
+        slow = (
+            "setting up the headless browser",
+            "takes a long time to load",
+            "browser is not responding",
+            "trying to connect to the browser",
+        )
         if not any(s in str(exc) for s in slow) or concurrency:
             raise
         print(

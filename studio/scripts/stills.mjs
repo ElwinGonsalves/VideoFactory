@@ -22,7 +22,8 @@ const loadProps = (p) => {
 try {
   for (const job of jobs) {
     const inputProps = {...loadProps(job.props), ...(job.override ?? {})};
-    const composition = await selectComposition({serveUrl, id: job.composition, inputProps, puppeteerInstance: browser});
+    // 120 s, like the render retry in pipeline/render.py: under memory pressure the page misses the 30 s default
+    const composition = await selectComposition({serveUrl, id: job.composition, inputProps, puppeteerInstance: browser, timeoutInMilliseconds: 120000});
     const frame = Math.min(Math.max(0, job.frame ?? 0), composition.durationInFrames - 1);
     fs.mkdirSync(path.dirname(job.output), {recursive: true});
     const jpeg = job.output.endsWith('.jpg');
@@ -33,6 +34,7 @@ try {
       frame,
       output: job.output,
       puppeteerInstance: browser,
+      timeoutInMilliseconds: 120000,
       imageFormat: jpeg ? 'jpeg' : 'png',
       ...(jpeg ? {jpegQuality: 90} : {}),
     });
