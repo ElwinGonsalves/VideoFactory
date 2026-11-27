@@ -222,3 +222,87 @@ def test_episode_brief(gt: str) -> None:
     assert "Do not repeat these earlier episodes: Payoff matrices" in brief
     store.update_episode(gt, 3, brief="x" * 2000)
     assert len(writer.episode_brief(writer.context(gt, 3), "y" * 3000)) <= writer.BRIEF_CAP
+
+
+# ------------------------------------------------------------------ planner (AC 3)
+class Stub:
+    def __init__(self, answer: object = None, error: Exception | None = None) -> None:
+        self.answer, self.error, self.calls = answer, error, 0
+
+    def generate_json(self, prompt: str, schema: dict, system: str = "") -> object:
+        self.calls += 1
+        self.prompt = prompt
+        if self.error:
+            raise self.error
+        return self.answer
+
+
+def _two_done(gt: str) -> None:
+    store.add_episode(gt, "Payoff matrices explained", status="written", concepts=["payoff-matrix"],
+                      key_terms=["payoff matrix"])  # fmt: skip
+    store.add_episode(gt, "Dominant strategies", status="written", concepts=["dominant-strategy"])
+
+
+def test_plan_without_llm_follows_the_path(gt: str) -> None:
+    from series import planner
+
+    _two_done(gt)
+    got = planner.plan(gt, 3, use_llm=False)
+    assert [p["concepts"] for p in got] == [["nash-equilibrium"], ["prisoners-dilemma"], ["repeated-games"]]
+    assert [p["id"] for p in got] == ["p1", "p2", "p3"] and {p["source"] for p in got} == {"path"}
+    assert got[0]["why_now"] == "next on the learning path" and got[0]["key_terms"] == ["Nash equilibrium", "dominant strategy"]
+    assert len(planner.plan(gt, 10, use_llm=False)) == 3  # the map runs out after three
+
+
+def test_plan_filters_the_model(gt: str) -> None:
+    from series import planner
+
+    _two_done(gt)
+    stub = Stub({"episodes": [
+        {"title": "Payoff matrices explained again", "brief": "", "concepts": ["nash-equilibrium"]},  # repeat
+        {"title": "Repeated games and trust", "brief": "b", "concepts": ["repeated-games"]},  # not ready yet
+        {"title": "Mystery", "brief": "b", "concepts": ["no-such-thing"]},  # unknown
+        {"title": "The stable square", "hook": "Why does nobody move?", "brief": "Nash", "concepts": ["nash-equilibrium"],
+         "key_terms": ["Nash equilibrium"], "why_now": "both prerequisites are done"},
+    ]})  # fmt: skip
+    notes: list[str] = []
+    got = planner.plan(gt, 2, provider=stub, notes=notes)
+    assert stub.calls == 1 and "Hook format: a question with a number" in stub.prompt
+    assert [(p["title"], p["source"]) for p in got] == [("The stable square", "llm"), ("Prisoner's dilemma: explained", "path")]
+    assert len(notes) == 3 and "repeats" in notes[0]
+
+    from llm.providers import LLMError
+
+    notes.clear()
+    got = planner.plan(gt, 1, provider=Stub(error=LLMError("429 quota")), notes=notes)
+    assert got[0]["source"] == "path" and "learning path" in notes[0]
+
+
+def test_plan_with_no_concepts_and_suggest(gt: str) -> None:
+    from series import planner
+
+    store.set_concepts(gt, [])
+    notes: list[str] = []
+    got = planner.plan(gt, 3, use_llm=False, notes=notes)
+    assert len(got) == 1 and got[0]["concepts"] == [] and notes == ["add concepts for a learning path"]
+    stub = Stub({"concepts": [
+        {"id": "Payoff Matrix", "label": "Payoff matrix", "summary": "s", "prereqs": ["ghost"]},
+        {"id": "nash", "label": "Nash", "summary": "s", "prereqs": ["payoff-matrix", "dilemma"]},
+        {"id": "dilemma", "label": "Dilemma", "summary": "s", "prereqs": ["nash"]},
+    ]})  # fmt: skip
+    got = planner.suggest_concepts(gt, provider=stub)
+    assert [(c["id"], c["prereqs"]) for c in got] == [("payoff-matrix", []), ("nash", ["payoff-matrix", "dilemma"]),
+                                                       ("dilemma", [])]  # fmt: skip
+    store.set_concepts(gt, got)  # the proposal is a valid map
+
+
+def test_cli_writes_proposals(gt: str, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from common import read_json
+    from series import cli, planner
+
+    monkeypatch.setattr(cli, "DATA", tmp_path / "series-data")
+    _two_done(gt)
+    assert cli.main(["plan", gt, "--count", "2", "--no-llm"]) == 0
+    saved = read_json(tmp_path / "series-data" / gt / "proposals.json")
+    assert len(saved["proposals"]) == 2 and saved["basis"] == planner.basis(store.list_episodes(gt))
+    assert cli.main(["plan", "nope", "--no-llm"]) == 2
