@@ -226,9 +226,9 @@ def _clean_episode(fields: dict[str, Any]) -> dict[str, Any]:
         elif k == "stats":
             if not isinstance(v, dict):
                 raise ValueError("stats: must be {avg_view_pct, notes}")
-            out[k] = json.dumps(
-                {"avg_view_pct": v.get("avg_view_pct"), "notes": _str(v.get("notes", ""), "notes", 2000)}
-            )
+            # entered_at: the analytics.fetched_at of the last manual entry, so a later sync reads as "synced"
+            out[k] = json.dumps({"avg_view_pct": v.get("avg_view_pct"), "notes": _str(v.get("notes", ""), "notes", 2000),
+                                 "entered_at": _str(v.get("entered_at", ""), "entered_at", 40)})  # fmt: skip
         elif k == "assets":
             if not isinstance(v, list) or not all(isinstance(a, dict) and a.get("id") for a in v):
                 raise ValueError("assets: a list of asset records")
@@ -279,6 +279,11 @@ def add_episode(series_id: str, title: str, **fields: Any) -> dict[str, Any]:
             [series_id, number, *data.values(), ts, ts],
         )
         conn.execute("UPDATE series SET updated_at=? WHERE id=?", (ts, series_id))
+    return _get_episode(series_id, number)
+
+
+def get_episode(series_id: str, number: int) -> dict[str, Any]:
+    """One episode; KeyError when the series or the episode does not exist."""
     return _get_episode(series_id, number)
 
 
