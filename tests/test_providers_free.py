@@ -99,6 +99,22 @@ def test_chain_reports_every_failure() -> None:
         chain.generate_json("p", {})
 
 
+def test_groq_first_chain_grounds_through_gemini_backup_or_reports_unavailable() -> None:
+    class Grounds(Fake):
+        def grounded_research(self, query: str, system: str = "") -> dict[str, Any]:
+            if self.fail:
+                raise providers.GroundingUnavailable(self.fail)
+            return {"notes": "n", "sources": [{"title": "a", "url": "https://a.test"}], "queries": []}
+
+    chain = ChainProvider("groq", "x", chain=[Fake("groq"), Grounds("gemini")])
+    assert chain.grounded_research("q")["notes"] == "n"
+    chain = ChainProvider("groq", "x", chain=[Fake("groq"), Grounds("gemini", fail="HTTP 429 quota")])
+    with pytest.raises(providers.GroundingUnavailable, match="gemini: HTTP 429"):
+        chain.grounded_research("q")
+    with pytest.raises(providers.GroundingUnavailable, match="no web grounding"):
+        ChainProvider("groq", "x", chain=[Fake("groq"), Fake("openrouter")]).grounded_research("q")
+
+
 def test_get_provider_only_chains_providers_with_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     cfg = {"llm": {"provider": "gemini", "gemini_model": "g", "fallback_providers": ["groq", "openrouter"]}}
     monkeypatch.setattr(providers.settings, "load", lambda: cfg)

@@ -421,7 +421,7 @@ PROVIDER_KEYS = {
 class ChainProvider(Provider):
     """The chosen provider first; on a failure (bad key, quota, outage, empty answer) the next one that has a key.
 
-    Grounded research stays on the first provider only: it is optional and has its own fallback.
+    Grounded research goes to the first provider that can ground (Gemini); it is optional and has its own fallback.
     """
 
     chain: list[Provider] = field(default_factory=list)
@@ -450,7 +450,16 @@ class ChainProvider(Provider):
         return self._try("vision_json", prompt, schema, images, system)
 
     def grounded_research(self, query: str, system: str = "") -> dict[str, Any]:
-        return self.chain[0].grounded_research(query, system)
+        # Only Gemini can ground; a Groq-first chain still tries the Gemini backup, else the caller goes ungrounded.
+        reasons: list[str] = []
+        for p in self.chain:
+            if type(p).grounded_research is Provider.grounded_research:
+                continue
+            try:
+                return p.grounded_research(query, system)
+            except LLMError as exc:
+                reasons.append(f"{p.name}: {str(exc)[:120]}")
+        raise GroundingUnavailable("; ".join(reasons) or f"no web grounding on {', '.join(p.name for p in self.chain)}")
 
 
 def get_provider(name: str | None = None, *, chain: bool = True) -> Provider:
@@ -475,7 +484,7 @@ def single_provider(name: str) -> Provider:
     if name == "groq":
         return OpenAICompatProvider(
             "groq",
-            cfg.get("groq_model") or "llama-3.3-70b-versatile",
+            cfg.get("groq_model") or "openai/gpt-oss-120b",
             temp,
             api_key=settings.env("GROQ_API_KEY"),
             base_url="https://api.groq.com/openai/v1",

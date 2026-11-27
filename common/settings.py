@@ -53,7 +53,7 @@ DEFAULTS: dict[str, Any] = {
         "ollama_model": "qwen2.5:7b",
         "openai_model": "gpt-4o-mini",
         # Free-tier friendly alternatives (OpenAI-compatible APIs). Keys: GROQ_API_KEY, OPENROUTER_API_KEY.
-        "groq_model": "llama-3.3-70b-versatile",
+        "groq_model": "openai/gpt-oss-120b",  # llama-3.3-70b-versatile was retired from Groq's model list
         "openrouter_model": "meta-llama/llama-3.3-70b-instruct:free",
         # Tried in order when the chosen provider fails (bad key, quota, outage); skipped unless its key is set.
         "fallback_providers": ["groq", "openrouter", "gemini"],

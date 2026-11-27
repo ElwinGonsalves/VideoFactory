@@ -67,7 +67,7 @@ function ModelSection({s, reload}: {s: SettingsData; reload: () => void}) {
     gemini_model: String(llm.gemini_model ?? ''),
     ollama_model: String(llm.ollama_model ?? ''),
     openai_model: String(llm.openai_model ?? ''),
-    groq_model: String(llm.groq_model ?? 'llama-3.3-70b-versatile'),
+    groq_model: String(llm.groq_model ?? 'openai/gpt-oss-120b'),
     openrouter_model: String(llm.openrouter_model ?? 'meta-llama/llama-3.3-70b-instruct:free'),
   });
   const backups = ((llm.fallback_providers as unknown as string[] | undefined) ?? ['groq', 'openrouter', 'gemini']).filter((p) => p !== provider);
@@ -116,7 +116,7 @@ function ModelSection({s, reload}: {s: SettingsData; reload: () => void}) {
         ) : provider === 'groq' ? (
           <div className="grid gap-4 md:grid-cols-2">
             <Secret name="GROQ_API_KEY" label="Groq API key" env={s.env} value={sec.vals.GROQ_API_KEY ?? ''} onChange={sec.set('GROQ_API_KEY')} hint={<>Free at <a className="text-pumpkin underline underline-offset-4" href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer">console.groq.com/keys</a></>} />
-            <Field label="Model" htmlFor={ids.gq} hint="e.g. llama-3.3-70b-versatile. List Models shows what your key can use."><Input id={ids.gq} spellCheck={false} value={models.groq_model} onChange={(e) => setModels({...models, groq_model: e.target.value})} /></Field>
+            <Field label="Model" htmlFor={ids.gq} hint="e.g. openai/gpt-oss-120b. List Models shows what your key can use."><Input id={ids.gq} spellCheck={false} value={models.groq_model} onChange={(e) => setModels({...models, groq_model: e.target.value})} /></Field>
           </div>
         ) : provider === 'openrouter' ? (
           <div className="grid gap-4 md:grid-cols-2">
