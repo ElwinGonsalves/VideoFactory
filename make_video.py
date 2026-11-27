@@ -68,6 +68,8 @@ def build_meta(
 ) -> dict[str, Any]:
     music = attribution.get("music", {})
     credit = f"Music: {music.get('title', '?')} by {music.get('artist', '?')} ({music.get('license', '?')})"
+    if music.get("license_code"):  # an AssetRecord (the editor's upload or a vault track)
+        credit = f"Music: {assets.credit_line(music) or 'your own track'}"
     media_credits = assets.credits_block(assets.used_records(script, attribution.get("media", [])))
     g = generated or {}
     user = script.get("metadata") or {}  # edits from the Library tab always win
@@ -151,8 +153,21 @@ def produce(
         script_path, run_dir, whisper_model=whisper_model, device=device, script=script
     )
 
-    print(f"[2/6] music bed ({mood}) with ducking + sfx", flush=True)
-    track = mix_music_and_sfx.choose_track(mood, slug)
+    music_cfg = script.get("music") if isinstance(script.get("music"), dict) else {}
+    user_music = ROOT / music_cfg["file"] if music_cfg.get("file") else None
+    music_offset = 0.0
+    if user_music and user_music.is_file():  # the editor's own track wins over the mood library
+        print("[2/6] music bed (your track) with ducking + sfx", flush=True)
+        rec = next((a for a in script.get("assets") or [] if a.get("id") == music_cfg.get("asset")), None)
+        track = {**(rec or {}), "file": _rel(user_music), "title": (rec or {}).get("title") or user_music.stem,
+                 "artist": (rec or {}).get("author") or "you", "license": (rec or {}).get("license", "Your own asset")}  # fmt: skip
+        music_path = user_music
+        music_offset = float(music_cfg.get("offset_sec") or 0)
+        music_volume = float(music_cfg.get("volume") or music_volume)
+    else:
+        print(f"[2/6] music bed ({mood}) with ducking + sfx", flush=True)
+        track = mix_music_and_sfx.choose_track(mood, slug)
+        music_path = mix_music_and_sfx.MUSIC_LIBRARY / track["file"]
     sfx_spec = script.get("sfx", "auto")
     if sfx_spec == "auto":
         cues = sfx.auto_cues(
@@ -166,10 +181,11 @@ def produce(
         cues = sfx_spec if isinstance(sfx_spec, list) else []
     mix_music_and_sfx.mix(
         run_dir / "narration.wav",
-        mix_music_and_sfx.MUSIC_LIBRARY / track["file"],
+        music_path,
         run_dir / "mixed_master.wav",
         cues,
         music_volume,
+        music_offset,
     )
     media_attr = (
         read_json(run_dir / "media" / "attribution.json") if (run_dir / "media" / "attribution.json").exists() else []

@@ -232,6 +232,108 @@ def script_captions(texts: list[str], scenes: list[dict]) -> list[dict]:
     return out
 
 
+MAX_VOICE_SEC = 60.0
+
+
+def _norm(word: str) -> str:
+    return re.sub(r"[^\w]+", "", word.lower())
+
+
+def align_lines(texts: list[str], words: list[dict]) -> list[dict]:
+    """Start/end of each script line inside a transcript, for a voiceover the creator recorded.
+
+    Walks the transcript once: each line's tokens are matched (difflib) against windows that start within
+    40% of the line's length of the cursor. A line ends 0.05 s before the next one starts. Empty lines get a
+    zero-length span at the current point. Without any words, time is shared out by word count.
+    """
+    import difflib
+
+    toks = [_norm(w["word"]) for w in words]
+    total = float(words[-1]["end"]) if words else 0.0
+    starts: list[float | None] = []
+    cursor = 0
+    for text in texts:
+        line = [t for t in (_norm(x) for x in text.split()) if t]
+        if not line or cursor >= len(toks):
+            starts.append(None)
+            continue
+        m = len(line)
+        reach = max(3, int(m * 0.4) + 1)
+        best, best_s = -1.0, cursor
+        for s in range(cursor, min(len(toks), cursor + reach + 1)):
+            r = difflib.SequenceMatcher(None, line, toks[s : s + m], autojunk=False).ratio()
+            if r > best + 1e-9:
+                best, best_s = r, s
+        starts.append(float(words[best_s]["start"]))
+        cursor = best_s + m
+    if not words:
+        counts = [max(0, len(t.split())) for t in texts]
+        span = sum(counts) or 1
+        out, t = [], 0.0
+        for c in counts:
+            out.append({"start": round(t, 3), "end": round(t + c / span, 3)})
+            t += c / span
+        return out
+    out = []
+    for i, s in enumerate(starts):
+        nxt = next((x for x in starts[i + 1 :] if x is not None), None)
+        if s is None:
+            prev = out[-1]["end"] if out else 0.0
+            out.append({"start": prev, "end": prev})
+            continue
+        end = (nxt - 0.05) if nxt is not None else total
+        out.append({"start": round(s if i else 0.0, 3), "end": round(max(s, end), 3)})
+    return out
+
+
+def user_voice(
+    voice_file: Path, texts: list[str], holds: list[float] | None, out_wav: Path, whisper_model: str, device: str
+) -> tuple[list[dict], list[dict]]:
+    """The creator's own voiceover instead of TTS: (scene timings, word captions).
+
+    The recording is cut at line boundaries; a scene with `hold_sec` longer than its audio gets silence after it,
+    and every later word moves by the same amount, so captions stay on the spoken words.
+    """
+    from common import media_duration
+
+    dur = media_duration(voice_file)
+    if dur > MAX_VOICE_SEC:
+        raise ValueError(f"voiceover is {dur:.1f} s; Shorts are 60 s at most. Trim it and upload again.")
+    raw = out_wav.with_name("voice_raw.wav")
+    out_wav.parent.mkdir(parents=True, exist_ok=True)
+    _to_wav48(voice_file, raw)
+    audio, _sr = sf.read(str(raw), dtype="float32")
+    if audio.ndim > 1:
+        audio = audio.mean(axis=1)
+    words = transcribe_words(raw, whisper_model, device, None)
+    spans = align_lines(texts, words)
+    bounds = [0] + [int(round(sp["start"] * SAMPLE_RATE)) for sp in spans[1:]] + [len(audio)]
+    for i in range(1, len(bounds)):
+        bounds[i] = max(bounds[i - 1], min(len(audio), bounds[i]))
+    pieces, scenes, shifts = [], [], []
+    cursor = 0.0
+    added = 0.0
+    for i, text in enumerate(texts):
+        hold = max(0.0, min(10.0, float((holds or [0.0] * len(texts))[i] if holds and i < len(holds) else 0.0)))
+        piece = audio[bounds[i] : bounds[i + 1]]
+        empty = not text and not len(piece)  # a silent card (filler, credits)
+        pad = (hold or 1.0) if empty else max(0.0, hold - len(piece) / SAMPLE_RATE)
+        data = np.concatenate([piece, np.zeros(int(pad * SAMPLE_RATE), dtype=np.float32)])
+        length = len(data) / SAMPLE_RATE
+        scenes.append({"index": i, "start": round(cursor, 3), "end": round(cursor + length, 3), "text": text})
+        shifts.append((bounds[i + 1] / SAMPLE_RATE, added))  # words before this boundary move by `added`
+        added += pad
+        pieces.append(data)
+        cursor += length
+    sf.write(str(out_wav), np.concatenate(pieces) if pieces else np.zeros(1, np.float32), SAMPLE_RATE, subtype="PCM_16")
+    raw.unlink(missing_ok=True)
+    moved = []
+    for w in words:
+        off = next((a for edge, a in shifts if float(w["start"]) < edge), added)
+        moved.append({"word": w["word"], "start": round(w["start"] + off, 3), "end": round(w["end"] + off, 3)})
+    return scenes, moved
+
+
 def run_pipeline(
     script_path: Path,
     out_dir: Path,
@@ -246,12 +348,20 @@ def run_pipeline(
     script = script if script is not None else read_json(script_path)
     cfg = script.get("voice", {})
     engine = engine or cfg.get("engine", "edge-tts")
-    voice = voice or cfg.get("voice") or DEFAULT_VOICES[engine]
-    rate = rate or cfg.get("rate", "+0%")
     texts = scene_texts(script)
     holds = [float(s.get("hold_sec") or 0) for s in script.get("scenes") or []] or None
-
     narration = out_dir / "narration.wav"
+
+    if engine == "user":  # the creator's own recording: no TTS, captions from its transcript
+        scenes, words = user_voice(ROOT / cfg["file"], texts, holds, narration, whisper_model, device)
+        timing = {"total_duration_sec": scenes[-1]["end"], "engine": "user", "voice": Path(cfg["file"]).name,
+                  "rate": "+0%", "scenes": scenes, "narration": narration.name}  # fmt: skip
+        write_json(out_dir / "captions.json", words)
+        write_json(out_dir / "timing.json", timing)
+        return timing
+
+    voice = voice or cfg.get("voice") or DEFAULT_VOICES[engine]
+    rate = rate or cfg.get("rate", "+0%")
     scenes = build_narration(texts, engine, voice, rate, narration, holds)
     total = scenes[-1]["end"]
 

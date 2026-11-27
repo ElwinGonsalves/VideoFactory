@@ -1,5 +1,5 @@
 import React from 'react';
-import {Img, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {isPortrait} from '../format';
 import type {Theme} from '../theme';
 import type {AspectRatio, Brand, Visual} from '../types';
@@ -56,33 +56,83 @@ const Chart: React.FC<Props> = ({visual, theme, brand}) => {
   );
 };
 
-/** Archive/Wikimedia photo with a slow Ken Burns push so a still never sits frozen. */
-const ImageView: React.FC<Props> = ({visual, theme, brand}) => {
+/** Ken Burns per direction: scale and pan (percent) at progress t. No `ken_burns` keeps the original slow push. */
+const kenBurns = (dir: Visual['ken_burns'], t: number) => {
+  switch (dir) {
+    case 'in':
+      return {scale: 1.04 + 0.12 * t, x: 0, y: 0};
+    case 'out':
+      return {scale: 1.16 - 0.12 * t, x: 0, y: 0};
+    case 'left':
+      return {scale: 1.12, x: (0.5 - t) * 6, y: 0};
+    case 'right':
+      return {scale: 1.12, x: (t - 0.5) * 6, y: 0};
+    case 'none':
+      return {scale: 1.04, x: 0, y: 0};
+    default:
+      return {scale: 1.04 + 0.12 * t, x: (t - 0.5) * -3.2, y: (t - 0.5) * -2.2};
+  }
+};
+
+const focusPos = (visual: Visual) =>
+  visual.focus ? `${Math.round(visual.focus.x * 100)}% ${Math.round(visual.focus.y * 100)}%` : '50% 50%';
+
+const MediaCaption: React.FC<Props> = ({visual, theme, brand}) => (
+  <>
+    {visual.heading ? (
+      <div style={{marginTop: 20}}>
+        <Heading theme={theme} brand={brand} text={visual.heading} size={52} />
+      </div>
+    ) : null}
+    {visual.credit ? (
+      <div style={{fontFamily: theme.font, fontSize: 24, color: theme.muted, marginTop: 8}}>{visual.credit}</div>
+    ) : null}
+  </>
+);
+
+/** A photo with a slow Ken Burns move (direction from `ken_burns`, centred on `focus`) so a still never sits frozen. */
+const ImageView: React.FC<Props> = (props) => {
+  const {visual, theme} = props;
   const frame = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
   const s = useSpring();
   const t = interpolate(frame, [0, Math.max(1, durationInFrames)], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const scale = 1.04 + 0.12 * t;
-  const panX = (t - 0.5) * -3.2; // percent
-  const panY = (t - 0.5) * -2.2;
+  const kb = kenBurns(visual.ken_burns, t);
+  const pos = focusPos(visual);
   return (
     <Card theme={theme} style={{padding: theme.card === 'paper' ? 16 : 24, opacity: s}}>
       <div style={{width: '100%', height: 820, overflow: 'hidden', position: 'relative'}}>
         {visual.src ? (
           <Img
             src={staticFile(visual.src)}
-            style={{width: '100%', height: '100%', objectFit: 'cover', display: 'block', transform: `scale(${scale}) translate(${panX}%, ${panY}%)`}}
+            style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos, transformOrigin: pos, display: 'block', transform: `scale(${kb.scale}) translate(${kb.x}%, ${kb.y}%)`}}
           />
         ) : null}
       </div>
-      {visual.heading ? (
-        <div style={{marginTop: 20}}>
-          <Heading theme={theme} brand={brand} text={visual.heading} size={52} />
-        </div>
-      ) : null}
-      {visual.credit ? (
-        <div style={{fontFamily: theme.font, fontSize: 24, color: theme.muted, marginTop: 8}}>{visual.credit}</div>
-      ) : null}
+      <MediaCaption {...props} />
+    </Card>
+  );
+};
+
+/** The creator's own clip: a pre-cut, muted H.264 proxy in the same card frame as a photo. */
+const VideoView: React.FC<Props> = (props) => {
+  const {visual, theme} = props;
+  const {fps} = useVideoConfig();
+  const s = useSpring();
+  const trim = Math.max(0, Math.round((visual.trim_start ?? 0) * fps));
+  return (
+    <Card theme={theme} style={{padding: theme.card === 'paper' ? 16 : 24, opacity: s}}>
+      <div style={{width: '100%', height: 820, overflow: 'hidden', position: 'relative'}}>
+        {visual.src ? (
+          <OffthreadVideo
+            src={staticFile(visual.src)}
+            muted
+            trimBefore={trim || undefined}
+            style={{width: '100%', height: '100%', objectFit: 'cover', objectPosition: focusPos(visual), display: 'block'}}
+          />
+        ) : null}
+      </div>
+      <MediaCaption {...props} />
     </Card>
   );
 };
@@ -170,6 +220,8 @@ export const SceneView: React.FC<Props> = (props) => {
       return <Chart {...props} />;
     case 'image':
       return <ImageView {...props} />;
+    case 'video':
+      return <VideoView {...props} />;
     case 'flow':
       return <Flow {...props} />;
     case 'map':

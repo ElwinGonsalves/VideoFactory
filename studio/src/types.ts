@@ -32,7 +32,8 @@ export type Visual = {
     | 'sketch'
     | 'cutout'
     | 'timeline'
-    | 'stickman';
+    | 'stickman'
+    | 'video';
   heading?: string;
   text?: string;
   value?: string;
@@ -42,6 +43,14 @@ export type Visual = {
   /** Path relative to studio/public (e.g. assets/media/foo.jpg). */
   src?: string;
   credit?: string;
+  /** image/video: subject point (0..1) the crop and Ken Burns centre on. */
+  focus?: {x: number; y: number};
+  /** image: Ken Burns direction; absent = the default slow push. */
+  ken_burns?: 'in' | 'out' | 'left' | 'right' | 'none';
+  /** video: seconds into the (already trimmed) proxy to start at. */
+  trim_start?: number;
+  /** video: measured motion 0..1 (read by the low-motion check). */
+  motion?: number;
   /** map: ISO A3 codes to highlight, e.g. ["USA", "IND"]. */
   countries?: string[];
   /** Icon name from components/visuals/icons.tsx (sketch, cutout, diagram hub, headline art). */

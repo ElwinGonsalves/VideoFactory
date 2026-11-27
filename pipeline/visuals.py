@@ -11,7 +11,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-CONCRETE = {"stat", "counter", "chart", "flow", "diagram", "sketch", "cutout", "timeline", "stickman", "image", "map"}
+CONCRETE = {"stat", "counter", "chart", "flow", "diagram", "sketch", "cutout", "timeline", "stickman", "image", "map",
+            "video"}  # fmt: skip
 TEXT_FIRST = {"headline", "bullets", "quote"}
 STICK_POSES = ("idle", "point", "shrug", "run", "celebrate", "panic", "think")
 

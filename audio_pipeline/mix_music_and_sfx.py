@@ -261,17 +261,20 @@ def mix(
     out_wav: Path,
     sfx: list[dict[str, Any]] | None = None,
     music_volume: float = 0.22,
+    music_offset: float = 0.0,
 ) -> float:
     """Create mixed_master.wav. Returns its duration in seconds.
 
     `music_volume` is relative to a loudness-matched track (-14 LUFS), so 0.22 puts the
-    bed about 13 dB under the voice before ducking.
+    bed about 13 dB under the voice before ducking. `music_offset` starts the track that many
+    seconds in (the editor puts the first strong beat on the first frame).
     """
     sfx = sfx or []
     ffmpeg = which("ffmpeg")
     duration = media_duration(narration) + TAIL_SEC
     music_volume = round(music_volume * music_gain(music), 5)
-    inputs = ["-i", str(narration), "-stream_loop", "-1", "-i", str(music)]
+    seek = ["-ss", f"{music_offset:.3f}"] if music_offset > 0 else []
+    inputs = ["-i", str(narration), *seek, "-stream_loop", "-1", "-i", str(music)]
     for cue in sfx:
         inputs += ["-i", str(cue["file"])]
     out_wav.parent.mkdir(parents=True, exist_ok=True)
