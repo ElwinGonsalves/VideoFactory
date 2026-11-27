@@ -3,6 +3,8 @@ the /api/series routes. No network and no subprocess: providers are stubs, the j
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from series import concepts as cm
@@ -250,7 +252,10 @@ def test_plan_without_llm_follows_the_path(gt: str) -> None:
     got = planner.plan(gt, 3, use_llm=False)
     assert [p["concepts"] for p in got] == [["nash-equilibrium"], ["prisoners-dilemma"], ["repeated-games"]]
     assert [p["id"] for p in got] == ["p1", "p2", "p3"] and {p["source"] for p in got} == {"path"}
-    assert got[0]["why_now"] == "next on the learning path" and got[0]["key_terms"] == ["Nash equilibrium", "dominant strategy"]
+    assert got[0]["why_now"] == "next on the learning path" and got[0]["key_terms"] == [
+        "Nash equilibrium",
+        "dominant strategy",
+    ]
     assert len(planner.plan(gt, 10, use_llm=False)) == 3  # the map runs out after three
 
 
@@ -268,7 +273,10 @@ def test_plan_filters_the_model(gt: str) -> None:
     notes: list[str] = []
     got = planner.plan(gt, 2, provider=stub, notes=notes)
     assert stub.calls == 1 and "Hook format: a question with a number" in stub.prompt
-    assert [(p["title"], p["source"]) for p in got] == [("The stable square", "llm"), ("Prisoner's dilemma: explained", "path")]
+    assert [(p["title"], p["source"]) for p in got] == [
+        ("The stable square", "llm"),
+        ("Prisoner's dilemma: explained", "path"),
+    ]
     assert len(notes) == 3 and "repeats" in notes[0]
 
     from llm.providers import LLMError
@@ -341,7 +349,9 @@ def test_batch_writes_a_series_episode(gt: str, tmp_path, monkeypatch: pytest.Mo
            "aspect_ratio": "16:9", "music_mood": "chill", "voice": "", "platforms": ["youtube"], "series": f"{gt}:3"}  # fmt: skip
     slug = batch_run.write_row(row)
     assert seen["style"] == "concept_explainer" and seen["aspect"] == "9:16"
-    assert seen["duration_sec"] < 50 and "Hook format" in str(seen["brief"]) and "the stable square" in str(seen["brief"])
+    assert (
+        seen["duration_sec"] < 50 and "Hook format" in str(seen["brief"]) and "the stable square" in str(seen["brief"])
+    )
     ep = store.get_episode(gt, 3)
     assert ep["project_id"] == slug and ep["status"] == "written" and ep["log_source"] == "script"
     assert "Nash equilibrium" in ep["key_terms"] and ep["recap"].startswith("Previously:")
@@ -350,3 +360,131 @@ def test_batch_writes_a_series_episode(gt: str, tmp_path, monkeypatch: pytest.Mo
     monkeypatch.setattr("series.log.after_write", lambda *a: (_ for _ in ()).throw(RuntimeError("db locked")))
     slug = batch_run.write_row({**row, "title": "Prisoners", "series": f"{gt}:4"})
     assert store.get_episode(gt, 4)["title"] == "Prisoners" and (tmp_path / "projects" / slug / "script.json").exists()
+
+
+# ------------------------------------------------------------------ API (AC 1, 6, 7)
+@pytest.fixture
+def api(tmp_path, monkeypatch: pytest.MonkeyPatch):
+    """TestClient with the job manager stubbed (no subprocess) and every file under tmp_path."""
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from common import paths
+    from series import cli
+    from series import log as series_log
+    from ui import routes_series, server
+
+    for mod in (series_log, routes_series):
+        monkeypatch.setattr(mod, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr(paths, "OUTPUT", tmp_path / "output")
+    monkeypatch.setattr(cli, "DATA", tmp_path / "series-data")
+    monkeypatch.setattr(server, "ROOT", tmp_path)
+    submitted: list[tuple[str, str, list[str]]] = []
+
+    def submit(kind: str, title: str, args: list[str], meta: dict | None = None) -> SimpleNamespace:
+        submitted.append((kind, title, args))
+        return SimpleNamespace(public=lambda: {"id": f"job{len(submitted)}", "kind": kind, "title": title})
+
+    monkeypatch.setattr(server.jobs, "submit", submit)
+    client = TestClient(server.app, base_url="http://127.0.0.1:8765", headers={"X-VF-Token": server.TOKEN})
+    client.submitted = submitted  # type: ignore[attr-defined]
+    return client
+
+
+def test_api_flow(api, tmp_path) -> None:
+    from common import read_json, write_json
+    from series import cli
+
+    r = api.post("/api/series", json={"name": "Game Theory in 60", "topic": "game theory", "bible": BIBLE})
+    assert r.status_code == 201 and r.json()["id"] == "game-theory-60"
+    sid = r.json()["id"]
+    got = api.get(f"/api/series/{sid}").json()
+    assert got["bible"]["style"] == "concept_explainer" and got["bible"]["length_sec"] == 50
+    assert got["bible"]["intro"]["text"] == "Game Theory in 60" and len(got["bible"]["glossary"]) == 5
+    assert api.put(f"/api/series/{sid}", json={"bible": {**BIBLE, "length_sec": 90}}).status_code == 400
+    assert api.get("/api/series/NOPE").status_code == 400 and api.get("/api/series/nope").status_code == 404
+
+    assert api.put(f"/api/series/{sid}/concepts", json={"concepts": GT}).status_code == 200
+    cyc = api.put(f"/api/series/{sid}/concepts", json={"concepts": [
+        {"id": "payoff-matrix", "label": "P", "prereqs": ["nash-equilibrium"]},
+        {"id": "nash-equilibrium", "label": "N", "prereqs": ["payoff-matrix"]}]})  # fmt: skip
+    assert cyc.status_code == 400 and "concept map has a cycle" in cyc.json()["detail"]
+    got = api.get(f"/api/series/{sid}").json()
+    assert got["status"]["payoff-matrix"] == "ready" and got["next"]["frontier"] == ["payoff-matrix"]
+
+    # plan: a job; the job's file is read back; accept numbers the episodes in proposal order
+    job = api.post(f"/api/series/{sid}/plan", json={"count": 2, "use_llm": False}).json()
+    assert job["kind"] == "llm" and api.submitted[-1][2] == [
+        "-m",
+        "series.cli",
+        "plan",
+        sid,
+        "--count",
+        "2",
+        "--no-llm",
+    ]
+    assert api.post(f"/api/series/{sid}/plan", json={"count": 11}).status_code == 400
+    assert api.get(f"/api/series/{sid}/proposals").status_code == 404
+    assert api.post(f"/api/series/{sid}/proposals/accept", json={"ids": ["p1"]}).status_code == 409
+    cli.main(["plan", sid, "--count", "2", "--no-llm"])
+    props = api.get(f"/api/series/{sid}/proposals").json()
+    assert [p["concepts"] for p in props["proposals"]] == [["payoff-matrix"], ["dominant-strategy"]] and not props[
+        "stale"
+    ]
+    made = api.post(f"/api/series/{sid}/proposals/accept", json={"ids": ["p1"]}).json()
+    assert [e["number"] for e in made] == [1] and made[0]["status"] == "planned"
+    assert [e["number"] for e in api.post(f"/api/series/{sid}/proposals/accept", json={"ids": ["p2"]}).json()] == [2]
+    api.post("/api/series", json={"name": "Other"})
+    store.add_episode(sid, "Made by hand")
+    cli.main(["plan", sid, "--count", "1", "--no-llm"])
+    store.add_episode(sid, "Changed meanwhile")
+    assert api.post(f"/api/series/{sid}/proposals/accept", json={"ids": ["p1"]}).status_code == 409
+
+    # hand-off: one batch job, rows stamped <id>:<n>; schedule mode spaces the uploads by the interval
+    job = api.post(f"/api/series/{sid}/handoff", json={"numbers": [1, 2], "mode": "scripts"}).json()
+    kind, _, args = api.submitted[-1]
+    spec = read_json(Path(args[-1]))
+    assert kind == "batch" and job["rows"] == [f"{sid}:1", f"{sid}:2"] and spec["mode"] == "scripts"
+    assert [r["data"]["series"] for r in spec["rows"]] == [f"{sid}:1", f"{sid}:2"]
+    assert spec["rows"][0]["data"]["style"] == "concept_explainer"
+    api.post(f"/api/series/{sid}/handoff", json={"numbers": [1, 2], "mode": "schedule", "interval": "2h",
+                                                 "start": "2026-12-01T20:00:00+05:30"})  # fmt: skip
+    spec = read_json(Path(api.submitted[-1][2][-1]))
+    assert spec["mode"] == "render" and [r["upload_at"] for r in spec["rows"]] == [
+        "2026-12-01T20:00:00+05:30", "2026-12-01T22:00:00+05:30"]  # fmt: skip
+    assert api.post(f"/api/series/{sid}/handoff", json={"numbers": [1], "mode": "later"}).status_code == 400
+
+    # link a project, then manual stats land in analytics (AC 6); written episodes are refused by "scripts"
+    write_json(tmp_path / "projects" / "ep-one" / "script.json", SCRIPT)
+    assert api.post(f"/api/series/{sid}/episodes/1/link", json={"slug": "missing"}).status_code == 404
+    linked = api.post(f"/api/series/{sid}/episodes/1/link", json={"slug": "ep-one"}).json()
+    assert linked["status"] == "written" and "payoff matrix" in linked["key_terms"]
+    assert api.post(f"/api/series/{sid}/episodes/2/link", json={"slug": "ep-one"}).status_code == 400
+    assert api.post(f"/api/series/{sid}/handoff", json={"numbers": [1], "mode": "scripts"}).status_code == 400
+    put = api.put(f"/api/series/{sid}/episodes/1", json={"stats": {"views": 1200, "likes": 80, "avg_view_pct": 61.5}})
+    assert put.status_code == 200 and put.json()["stats"]["avg_view_pct"] == 61.5
+    ep = next(e for e in api.get(f"/api/series/{sid}/episodes").json() if e["number"] == 1)
+    assert (ep["views"], ep["likes"], ep["stats_source"]) == (1200, 80, "manual")
+    from common import db
+
+    with db.connect() as conn:
+        assert tuple(conn.execute("SELECT views, likes FROM analytics WHERE project_id='ep-one'").fetchone()) == (
+            1200,
+            80,
+        )
+    assert api.put(f"/api/series/{sid}/episodes/2", json={"stats": {"views": 5}}).status_code == 400  # not linked
+    assert api.put(f"/api/series/{sid}/episodes/1", json={"stats": {"views": -1}}).status_code == 400
+    assert api.put(f"/api/series/{sid}/episodes/1", json={"hook": "Mine"}).json()["log_source"] == "manual"
+
+    # discard planned only; data charts need the vault (a later step wires data sources in)
+    assert api.post(f"/api/series/{sid}/episodes/discard", json={"numbers": [1, 2]}).json() == {"discarded": 1}
+    assert (
+        api.post(
+            f"/api/series/{sid}/episodes/1/data", json={"source": "worldbank", "indicator_id": "SP.POP.TOTL"}
+        ).status_code
+        == 404
+    )
+    assert api.post(f"/api/series/{sid}/concepts/suggest").json()["kind"] == "llm"
+    assert api.get(f"/api/series/{sid}/concepts/suggested").status_code == 404
+    assert any(s["id"] == sid for s in api.get("/api/series").json())

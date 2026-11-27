@@ -88,7 +88,9 @@ def episode_brief(ctx: dict[str, Any], content: str) -> str:
     if known:
         lines.append("Viewers already know: " + ", ".join(_label(ctx, p) for p in sorted(known)))
     if b.get("glossary"):
-        terms = [g["term"] + ("" if g["term"].casefold() in defined else " (define on first use)") for g in b["glossary"]]
+        terms = [
+            g["term"] + ("" if g["term"].casefold() in defined else " (define on first use)") for g in b["glossary"]
+        ]
         lines.append("Use these exact terms: " + ", ".join(terms))
     lines.append(f"Brief: {content or ep['brief'] or ep['title']}")
     for rec in ep.get("assets") or []:

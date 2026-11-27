@@ -45,8 +45,12 @@ CONCEPTS_SCHEMA = {
             "type": "array",
             "items": {
                 "type": "object",
-                "properties": {"id": {"type": "string"}, "label": {"type": "string"}, "summary": {"type": "string"},
-                               "prereqs": {"type": "array", "items": {"type": "string"}}},  # fmt: skip
+                "properties": {
+                    "id": {"type": "string"},
+                    "label": {"type": "string"},
+                    "summary": {"type": "string"},
+                    "prereqs": {"type": "array", "items": {"type": "string"}},
+                },  # fmt: skip
                 "required": ["id", "label", "summary", "prereqs"],
             },
         }
@@ -109,7 +113,8 @@ def _prompt(st: dict[str, Any], slots: list[list[str]], count: int) -> str:
              f"Each episode is {b.get('length_sec', 50)} seconds."]  # fmt: skip
     if slots:
         lines.append("Teach these concepts, in this order (one or two per episode, use the ids exactly):")
-        lines += [f"- {', '.join(f'{c} ({label[c]['label']}: {label[c]['summary']})' for c in slot)}" for slot in slots]
+        for slot in slots:
+            lines.append("- " + ", ".join(f"{c} ({label[c]['label']}: {label[c]['summary']})" for c in slot))
         lines.append("Known concept ids: " + ", ".join(c["id"] for c in st["concepts"] if c["id"] not in st["covered"]))
     else:
         lines.append("There is no concept map yet: choose a sensible learning order from the topic.")
