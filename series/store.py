@@ -14,6 +14,7 @@ from typing import Any
 
 from common import db, settings
 from common.slugs import base_slug, unique_slug
+from series import concepts as concept_maths
 
 STATUSES = ("planned", "written", "rendered", "published")
 ASPECTS = ("9:16", "16:9", "1:1")
@@ -190,7 +191,7 @@ def set_concepts(series_id: str, concepts: list[dict[str, Any]]) -> list[dict[st
         missing = [p for p in c["prereqs"] if p not in graph]
         if missing:
             raise ValueError(f"concepts: '{c['id']}' needs unknown prerequisite '{missing[0]}'")
-    _check_cycles(graph)
+    concept_maths.layers(clean)  # raises "concept map has a cycle: a -> b -> a"
     with db.connect() as conn:
         _require_series(conn, series_id)
         conn.execute("DELETE FROM series_concepts WHERE series_id=?", (series_id,))
@@ -199,24 +200,6 @@ def set_concepts(series_id: str, concepts: list[dict[str, Any]]) -> list[dict[st
             [(series_id, c["id"], c["label"], c["summary"], json.dumps(c["prereqs"]), c["position"]) for c in clean],
         )
     return get_concepts(series_id)
-
-
-def _check_cycles(graph: dict[str, list[str]]) -> None:
-    state: dict[str, int] = {}  # 1 = on the current path, 2 = done
-
-    def visit(node: str, path: list[str]) -> None:
-        if state.get(node) == 2:
-            return
-        if state.get(node) == 1:
-            loop = path[path.index(node) :] + [node]
-            raise ValueError(f"concept map has a cycle: {' -> '.join(loop)}")
-        state[node] = 1
-        for nxt in graph[node]:
-            visit(nxt, [*path, node])
-        state[node] = 2
-
-    for node in graph:
-        visit(node, [])
 
 
 def get_concepts(series_id: str) -> list[dict[str, Any]]:

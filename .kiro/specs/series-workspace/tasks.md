@@ -5,7 +5,7 @@
 - **Test server:** port 8782.
 - **Renders and browser runs:** one at a time across all lanes.
 
-- [ ] 1. `series/concepts.py`: `layers` (Kahn's algorithm, with the cycle message), `status` and `frontier`. Wire the cycle check into `store.set_concepts`. Add the tests. _(R4; AC 2)_
+- [x] 1. `series/concepts.py`: `layers` (Kahn's algorithm, with the cycle message), `status` and `frontier`. Wire the cycle check into `store.set_concepts`. Add the tests. _(R4; AC 2)_
 - [ ] 2. `series/log.py`: `extract`, `after_write` and `sync` (mtime refresh, `log_source` guard, status derivation, auto-link by the `series` stamp, the analytics merge). Add the tests. _(R5, R6; AC 5, 6)_
 - [ ] 3. `series/writer.py`: `context`, `episode_brief` (with the data-chart block), `continuity_seconds` and `apply_continuity` (intro, recap, teaser, outro, the `#N` title suffix, chart visuals, `script.assets`). Add the tests. _(R2, R3, R8, R10; AC 4)_
 - [ ] 4. `series/planner.py`: the forward coverage simulation, the LLM proposal with its filter, the path fallback, and `suggest_concepts`. Add `series/cli.py` with the `plan` and `suggest-concepts` jobs writing to `data/series/<id>/`. Add the tests with a stub provider. _(R4, R7; AC 3)_
