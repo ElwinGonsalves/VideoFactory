@@ -30,7 +30,32 @@ from llm.usage import SpendLimitReached  # noqa: E402
 from prompts.script_templates import default_aspect_for  # noqa: E402
 
 
+def _series_ctx(d: dict[str, Any]) -> dict[str, Any] | None:
+    """The series context for a row stamped "<id>:<n>"; a missing episode is added so the stamp always lands."""
+    if not d.get("series"):
+        return None
+    from series import store, writer
+
+    sid, n = d["series"].rsplit(":", 1)
+    if store.get_series(sid) is None:
+        raise ValueError(f"series: unknown series {sid}")
+    try:
+        return writer.context(sid, int(n))
+    except KeyError:
+        store.add_episode(sid, (d.get("title") or d["content"])[:120], number=int(n), brief=d["content"][:2000])
+        return writer.context(sid, int(n))
+
+
 def build_script(d: dict[str, Any]) -> dict[str, Any]:
+    ctx = _series_ctx(d)
+    if ctx:  # the bible's locked settings win; write_script gets the length the continuity lines leave
+        from series import writer
+
+        b = ctx["bible"]
+        d = {**d, "style": b["style"], "aspect_ratio": b["aspect_ratio"], "music_mood": b["music_mood"],
+             "voice": b["voice"], "language": b["language"],
+             "length": max(15, b["length_sec"] - writer.continuity_seconds(ctx)),
+             "content": writer.episode_brief(ctx, d["content"]) if d["input_mode"] == "idea" else d["content"]}  # fmt: skip
     cfg = settings.load()
     prefs = cfg["defaults"]
     language = voices.language_key(d.get("language") or prefs.get("language"))
@@ -53,6 +78,10 @@ def build_script(d: dict[str, Any]) -> dict[str, Any]:
             script["title"] = d["title"]
     script["platforms"] = d["platforms"]
     script["language"] = language
+    if ctx:
+        from series import writer
+
+        script = writer.apply_continuity(script, ctx)
     return script
 
 
@@ -61,8 +90,16 @@ def write_row(d: dict[str, Any]) -> str:
     script = build_script(d)
     slug = title_slug(script["title"])  # unique: a repeated title gets -2, -3 instead of overwriting
     write_json(PROJECTS / slug / "script.json", script)
-    db.upsert_project(slug, script["title"], topic=d["content"][:200], style=d["style"], aspect_ratio=script["aspect_ratio"],
+    db.upsert_project(slug, script["title"], topic=d["content"][:200], style=script.get("style", d["style"]), aspect_ratio=script["aspect_ratio"],
                       source="batch", status="written")  # fmt: skip
+    if d.get("series"):
+        from series import log
+
+        try:  # the script is already safe on disk, so a log failure must not fail the row
+            sid, n = d["series"].rsplit(":", 1)
+            log.after_write(sid, int(n), slug, script)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[batch] series log: {exc}", flush=True)
     return slug
 
 

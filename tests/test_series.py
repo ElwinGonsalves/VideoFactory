@@ -306,3 +306,47 @@ def test_cli_writes_proposals(gt: str, tmp_path, monkeypatch: pytest.MonkeyPatch
     saved = read_json(tmp_path / "series-data" / gt / "proposals.json")
     assert len(saved["proposals"]) == 2 and saved["basis"] == planner.basis(store.list_episodes(gt))
     assert cli.main(["plan", "nope", "--no-llm"]) == 2
+
+
+# ------------------------------------------------------------------ Batch (AC 7)
+def test_sheet_series_column(gt: str) -> None:
+    from batch import sheet
+
+    assert sheet.COLUMNS[-1] == "series"
+    rows = [{"content": "x idea", "series": f"{gt}:3"}, {"content": "x", "series": "ghost-series:1"},
+            {"content": "x", "series": f"{gt}:zero"}, {"content": "x", "series": f"{gt}:0"}, {"content": "x"}]  # fmt: skip
+    got = sheet.validate_rows(rows)
+    assert got[0]["ok"] and got[0]["data"]["series"] == f"{gt}:3"
+    assert got[1]["errors"] == ["series: unknown series ghost-series"]
+    assert got[2]["errors"] == got[3]["errors"] == ["series: use <id>:<number>"]
+    assert got[4]["ok"] and got[4]["data"]["series"] == ""
+
+
+def test_batch_writes_a_series_episode(gt: str, tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from batch import run as batch_run
+
+    monkeypatch.setattr(batch_run, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr("common.slugs.PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr("common.slugs.OUTPUT", tmp_path / "output")
+    _three(gt)
+    seen: dict = {}
+
+    def fake_write(**k: object) -> dict:
+        seen.update(k)
+        return {"title": "Why nobody moves", "style": k["style"], "aspect_ratio": k["aspect"],
+                "scenes": [dict(s) for s in SCRIPT["scenes"]]}  # fmt: skip
+
+    monkeypatch.setattr(batch_run, "write_script", fake_write)
+    row = {"input_mode": "idea", "title": "", "content": "the stable square", "style": "whiteboard",
+           "aspect_ratio": "16:9", "music_mood": "chill", "voice": "", "platforms": ["youtube"], "series": f"{gt}:3"}  # fmt: skip
+    slug = batch_run.write_row(row)
+    assert seen["style"] == "concept_explainer" and seen["aspect"] == "9:16"
+    assert seen["duration_sec"] < 50 and "Hook format" in str(seen["brief"]) and "the stable square" in str(seen["brief"])
+    ep = store.get_episode(gt, 3)
+    assert ep["project_id"] == slug and ep["status"] == "written" and ep["log_source"] == "script"
+    assert "Nash equilibrium" in ep["key_terms"] and ep["recap"].startswith("Previously:")
+
+    # a sheet row for an episode that does not exist yet adds it; a log failure only prints a line
+    monkeypatch.setattr("series.log.after_write", lambda *a: (_ for _ in ()).throw(RuntimeError("db locked")))
+    slug = batch_run.write_row({**row, "title": "Prisoners", "series": f"{gt}:4"})
+    assert store.get_episode(gt, 4)["title"] == "Prisoners" and (tmp_path / "projects" / slug / "script.json").exists()

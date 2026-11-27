@@ -1,7 +1,8 @@
 """Batch spreadsheets: parse, validate and preview .xlsx / .csv / public Google Sheets.
 
 Columns (header row, any order, case-insensitive):
-    input_mode, title, content, style, aspect_ratio, music_mood, voice, auto_publish, platforms, schedule_at
+    input_mode, title, content, style, aspect_ratio, music_mood, voice, auto_publish, platforms, schedule_at,
+    language, length, series (optional "<series id>:<episode>": the row uses that series' bible and continuity)
 """
 
 from __future__ import annotations
@@ -31,7 +32,9 @@ COLUMNS = [
     "schedule_at",
     "language",
     "length",
+    "series",
 ]
+SERIES_CELL = re.compile(r"([a-z0-9-]{1,60}):(\d{1,3})")
 MOODS = ("chill", "documentary", "upbeat", "dramatic")
 # Friendly spellings people type into sheets, mapped to the real values (so a row is never lost to wording).
 STYLE_ALIASES = {
@@ -180,6 +183,7 @@ def sample_xlsx() -> bytes:
         ("schedule_at", "optional local time like 2026-12-01 20:00; empty = use the relative interval"),
         ("language", "optional: english, hinglish (Roman script) or hindi (Devanagari); empty = your Settings default"),
         ("length", "optional, idea rows: 45, 45s or 3m (15 s to 30 min); empty = your Settings default"),
+        ("series", "optional: <series id>:<episode number>, e.g. game-theory-in-60:4 (uses the series bible)"),
     ):
         notes.append(list(line))
     buf = io.BytesIO()
@@ -256,6 +260,15 @@ def validate_rows(rows: list[dict[str, str]], tz: str = "Asia/Kolkata") -> list[
             schedule_at = parse_time(raw.get("schedule_at", ""), tz)
         except ValueError as exc:
             errors.append(str(exc))
+        series = (raw.get("series") or "").strip().lower()
+        if series:
+            from series import store
+
+            m = SERIES_CELL.fullmatch(series)
+            if not m or not 1 <= int(m.group(2)) <= 999:
+                errors.append("series: use <id>:<number>")
+            elif store.get_series(m.group(1)) is None:
+                errors.append(f"series: unknown series {m.group(1)}")
         out.append(
             {
                 "row": i,
@@ -274,6 +287,7 @@ def validate_rows(rows: list[dict[str, str]], tz: str = "Asia/Kolkata") -> list[
                     "schedule_at": schedule_at.isoformat() if schedule_at else "",
                     "language": language,
                     "length": length,
+                    "series": series,
                 },
             }
         )
