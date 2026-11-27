@@ -155,3 +155,70 @@ def test_after_write_and_sync(gt: str, tmp_path, monkeypatch: pytest.MonkeyPatch
     (tmp_path / "projects" / "ep2" / "script.json").unlink()
     rows = {r["number"]: r for r in log.sync(gt)}
     assert rows[2]["missing"] and rows[2]["hook"] == "My own hook"
+
+
+# ------------------------------------------------------------------ continuity (AC 4, 8)
+CHART = {"id": "worldbank:SP.POP.TOTL:IND", "kind": "data", "origin": "vault", "source": "worldbank",
+         "title": "Population, total", "credit": "World Bank (CC BY 4.0)",
+         "data": {"indicator": "SP.POP.TOTL", "title": "Population, total", "unit": "people", "entity": "India",
+                  "points": [{"label": str(y), "value": 1.3e9 + y} for y in range(2015, 2023)],
+                  "citation": "World Bank, World Development Indicators (SP.POP.TOTL)", "url": "https://data.worldbank.org/"}}  # fmt: skip
+
+
+def _three(gt: str) -> None:
+    store.add_episode(gt, "Payoff matrices", hook="Every game hides a table.", concepts=["payoff-matrix"])
+    store.add_episode(gt, "Dominant strategies", hook="Some moves win no matter what the cola rivals do.",
+                      concepts=["dominant-strategy"])  # fmt: skip
+    store.add_episode(gt, "Nash equilibrium", concepts=["nash-equilibrium"], assets=[CHART])
+
+
+def test_apply_continuity_order_and_limits(gt: str) -> None:
+    from series import writer
+
+    _three(gt)
+    store.add_episode(gt, "The prisoner's dilemma, and why two rational players both end up worse off")
+    ctx = writer.context(gt, 3)
+    out = writer.apply_continuity({**SCRIPT, "claims": [{"text": "x", "scene": 2, "verified": False}]}, ctx)
+    beats = [s.get("beat") for s in out["scenes"]]
+    assert beats == ["intro", "hook", "recap", "concept", "case_study", "teaser", "takeaway", "outro"]
+    assert out["series"] == {"id": gt, "episode": 3} and out["title"].endswith(" #3")
+    recap, teaser = out["scenes"][2]["narration"], out["scenes"][5]["narration"]
+    assert recap.startswith("Previously:") and "cola rivals" in recap
+    assert teaser.startswith("Next time: The prisoner") and len(teaser.split()) <= 14
+    assert out["claims"][0]["scene"] == 4  # the case-study scene moved from 2 to 4
+    assert out["scenes"][3]["visual"]["type"] == "chart" and out["scenes"][3]["asset"] == CHART["id"]
+    assert [a["id"] for a in out["assets"]] == [CHART["id"]]
+    assert writer.apply_continuity(out, ctx)["title"].count("#3") == 1  # idempotent
+
+    # spoken length: write_script gets the bible length minus the continuity seconds, so the whole fits
+    spare = 50 - writer.continuity_seconds(ctx)
+    body = {**SCRIPT, "scenes": [{"beat": "hook", "narration": " ".join(["word"] * int(spare * 2.6))}]}
+    words = sum(len(s["narration"].split()) for s in writer.apply_continuity(body, ctx)["scenes"])
+    assert words / 2.6 <= 50
+
+
+def test_first_and_last_episode(gt: str) -> None:
+    from series import writer
+
+    store.add_episode(gt, "Payoff matrices", concepts=["payoff-matrix"])
+    out = writer.apply_continuity(SCRIPT, writer.context(gt, 1))
+    beats = [s.get("beat") for s in out["scenes"]]
+    assert "recap" not in beats
+    assert out["scenes"][beats.index("teaser")]["narration"] == "Next time: Dominant strategy"  # the frontier
+    store.set_concepts(gt, [GT[0]])  # nothing left on the path: no teaser
+    assert "teaser" not in [s.get("beat") for s in writer.apply_continuity(SCRIPT, writer.context(gt, 1))["scenes"]]
+
+
+def test_episode_brief(gt: str) -> None:
+    from series import writer
+
+    _three(gt)
+    store.update_episode(gt, 1, key_terms=["payoff matrix"])
+    brief = writer.episode_brief(writer.context(gt, 3), "Explain the stable square")
+    assert "Hook format: a question with a number" in brief and "Episode 3." in brief
+    assert "Viewers already know: Payoff matrix" in brief
+    assert "payoff matrix," in brief and "Nash equilibrium (define on first use)" in brief
+    assert "World Bank, World Development Indicators" in brief and "2022: 1,300,002,022" in brief
+    assert "Do not repeat these earlier episodes: Payoff matrices" in brief
+    store.update_episode(gt, 3, brief="x" * 2000)
+    assert len(writer.episode_brief(writer.context(gt, 3), "y" * 3000)) <= writer.BRIEF_CAP
