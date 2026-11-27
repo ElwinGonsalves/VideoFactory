@@ -137,6 +137,15 @@ Each QA frame is rendered twice: normally and with `qaHideContent` (background o
 
 Normalizers clip every string, coerce chart values to numbers, drop invalid visuals to headlines, and keep only ISO-A3 country codes, so model output can never break a render.
 
+**Groq as the main brain.** Set `llm.provider: "groq"` and `llm.groq_model` (default `openai/gpt-oss-120b`; List Models in Settings shows what the key can use). Groq has JSON mode but no web grounding and its text models have no vision. `ChainProvider.grounded_research` therefore skips Groq and tries the next provider that can ground (Gemini in `fallback_providers`). If none can, it raises `GroundingUnavailable`, and the script is written ungrounded with every number marked unverified. `vision_json` callers need a deterministic fallback.
+
+## Shared data model (Kiro spec `shared-data-model`)
+
+- **Asset record** (`common/assets.py`). One dict for every upload, vault result and generated asset. It keeps the old `attribution.json` fields (`source`, `title`, `author`, `license`, `url`, `page_url`, `file`, `type`, `query`) and adds `id`, `kind`, `origin`, `license_code`, `commercial_ok`, `attribution_required`, `credit`, size/duration fields, `description` and a `data` payload for charts. `make_record` strips `key`/`api_key`/`token`/`client_id` from stored URLs. `license_allowed(code, commercial_only)` is the only licence gate: unknown, ND and Sampling+ never pass, and NC passes only with commercial-safe off. `apply_credits` adds one silent 2.5 s credits card when a used record needs attribution, and `build_meta` appends `credits_block` to the description.
+- **Series tables** in `data/projects.db`: `series` (bible JSON), `series_concepts` (prerequisites), `episodes` (the log). They are created with `CREATE TABLE IF NOT EXISTS`, so an old database upgrades in place. Views and likes stay in `analytics`. CRUD and validation live in `series/store.py`.
+- **Vault** (`vault/`): `search`, `fetch`, `data_search`, `data_fetch`, `sources_status`. Sources run on 4 threads with a 20 s budget. A failing or slow source is listed in `skipped`, never raised. Results are cached for 24 h in `vault/cache/` (gitignored). The registry is `vault/sources.py`: Wikimedia, Internet Archive and NASA so far.
+- **Seams**: `ui/routes_{edit,series,vault}.py` (`/api/<area>/ping`, `GET /api/vault/search`), the pages `#/edit`, `#/series` and `#/assets`, `frontend/src/lib/types-shared.ts`, and `components/vault/VaultSearch.tsx` with fixed props.
+
 ## JSON / YAML contracts
 
 ### `projects/<slug>/script.json`
@@ -180,6 +189,16 @@ Normalizers clip every string, coerce chart values to numbers, drop invalid visu
   "lemo": { "look": "newsreel" }   // optional; lemo_* routes set it from the style
 }
 ```
+
+Optional fields from the shared data model (old scripts are unchanged):
+
+- `target_sec` and `edit`;
+- `series: {id, episode}`;
+- `assets: [AssetRecord]`, which lists every record a `scene.asset` or `music.asset` points at;
+- `voice: {engine: "user", file}` and `music: {file, asset, offset_sec, beat_sync, volume}`;
+- per scene: `hold_sec`, where 0 to 10 s of silence pads the scene, implemented in `build_narration`;
+- per scene: `asset`, and the beats `intro`, `recap`, `teaser`, `outro` and `credits`. `validate_script` leaves `credits` scenes alone;
+- visual type `video` (`src`, `trim_start`) and the image options `focus: {x, y}` and `ken_burns`.
 
 ### `assets/timing.json`, `assets/captions.json`
 
