@@ -31,7 +31,7 @@ from playwright.sync_api import Error as PwError
 from playwright.sync_api import sync_playwright
 
 VIEWS = {"mobile": (375, 812), "tablet": (768, 1024), "laptop": (1280, 800), "desktop": (1440, 900)}
-PAGES = ["create", "render", "ideas", "batch", "library", "schedule", "settings"]
+PAGES = ["create", "render", "ideas", "batch", "library", "schedule", "settings", "edit", "series", "assets"]
 
 MEASURE = r"""
 () => {

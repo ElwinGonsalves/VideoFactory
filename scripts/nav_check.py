@@ -15,11 +15,12 @@ from playwright.sync_api import Error as PwError  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402
 from ui_audit import browser_path  # noqa: E402
 
-PAGES = ["create", "render", "ideas", "batch", "library", "schedule", "settings"]
+PAGES = ["create", "render", "ideas", "batch", "library", "schedule", "settings", "edit", "series", "assets"]
 LABEL = {p: p.title() for p in PAGES}
 # a heading only that page renders, so a stuck page (old content under the new h1) is caught
 MARK = {"create": "Stitch a new video", "render": "The slab", "ideas": "Find the next video", "batch": "Feed the lab a spreadsheet",
-        "library": "The vault", "schedule": "Pre-Flight", "settings": "Brain & spend"}  # fmt: skip
+        "library": "The vault", "schedule": "Pre-Flight", "settings": "Brain & spend",
+        "edit": "Stitch your own footage", "series": "Plan a series", "assets": "Dig up public media"}  # fmt: skip
 
 
 def main() -> int:

@@ -1,4 +1,4 @@
-import {Brain, Castle, CircleQuestionMark, Clapperboard, Ellipsis, ExternalLink, FlaskConical, FlaskRound, Moon, PanelLeftClose, PanelLeftOpen, Sheet, Skull, SlidersHorizontal, Sparkles, Spline, X, Zap, type LucideIcon} from 'lucide-react';
+import {Bone, BookOpen, Brain, Castle, CircleQuestionMark, Clapperboard, Ellipsis, ExternalLink, FlaskConical, FlaskRound, Moon, PanelLeftClose, PanelLeftOpen, Scissors, Sheet, Skull, SlidersHorizontal, Sparkles, Spline, X, Zap, type LucideIcon} from 'lucide-react';
 import {useEffect, useState, type ReactNode} from 'react';
 import {href, useLocalFlag, useMedia, useRoute, type Page} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
@@ -14,6 +14,8 @@ import {Button, cx} from './ui';
  *   Frankenstein (1931): the Laboratory, the Operating Table.  Dracula (1931): the Vault.
  *   The Others / seances: Ideas summoned from references.  Night of the Living Dead (1968): the Horde.
  *   The Wolf Man (1941): uploads at the Witching Hour.  Hocus Pocus (1993): the Apothecary's potions.
+ *   Bride of Frankenstein (1935): your own clips sewn together in the Stitching Room. The Evil Dead (1981):
+ *   the Grimoire that keeps a series' lore. The graveyard's Boneyard: public-domain remains, dug up with care.
  */
 export const NAV: {page: Page; label: string; plain: string; short: string; icon: LucideIcon; blurb: string}[] = [
   {page: 'create', label: 'The Laboratory', plain: 'Create', short: 'Lab', icon: FlaskConical, blurb: 'Write a new script'},
@@ -23,6 +25,9 @@ export const NAV: {page: Page; label: string; plain: string; short: string; icon
   {page: 'batch', label: 'The Horde', plain: 'Batch', short: 'Horde', icon: Sheet, blurb: 'Raise many videos from a sheet'},
   {page: 'schedule', label: 'Witching Hour', plain: 'Schedule', short: 'Hours', icon: Moon, blurb: 'Overnight uploads'},
   {page: 'settings', label: 'The Apothecary', plain: 'Settings', short: 'Potions', icon: SlidersHorizontal, blurb: 'Brains, voices, accounts'},
+  {page: 'edit', label: 'The Stitching Room', plain: 'Edit', short: 'Stitch', icon: Scissors, blurb: 'Cut your own clips to length'},
+  {page: 'series', label: 'The Grimoire', plain: 'Series', short: 'Grimoire', icon: BookOpen, blurb: 'Plan a Shorts series'},
+  {page: 'assets', label: 'The Boneyard', plain: 'Assets', short: 'Bones', icon: Bone, blurb: 'Licence-safe public media'},
 ];
 const MOBILE_MAIN: Page[] = ['create', 'render', 'library', 'ideas'];
 
@@ -171,6 +176,9 @@ const EMBLEMS: Record<Page, {icon: LucideIcon; who: string; className?: string}>
   library: {icon: Castle, who: "Dracula's vault"},
   schedule: {icon: Moon, who: 'Werewolf hours', className: 'text-candle'},
   settings: {icon: FlaskRound, who: 'The potion shelf'},
+  edit: {icon: Scissors, who: "The bride's stitches", className: 'text-pumpkin'},
+  series: {icon: BookOpen, who: 'The grimoire'},
+  assets: {icon: Bone, who: 'The boneyard', className: 'text-candle'},
 };
 
 function Emblem({page}: {page: Page}) {

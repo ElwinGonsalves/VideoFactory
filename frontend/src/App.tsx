@@ -18,6 +18,9 @@ const PAGES = {
   schedule: lazy(() => import('./pages/Schedule')),
   settings: lazy(() => import('./pages/Settings')),
   render: lazy(() => import('./pages/Render')),
+  edit: lazy(() => import('./pages/Edit')),
+  series: lazy(() => import('./pages/Series')),
+  assets: lazy(() => import('./pages/Assets')),
 };
 
 function Routed() {

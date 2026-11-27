@@ -3,7 +3,7 @@ import {ApiError, api} from './api';
 
 // ------------------------------------------------------------------ hash routing: #/library?item=x
 export type Route = {page: string; sub: string; params: URLSearchParams};
-export const PAGES = ['create', 'render', 'ideas', 'batch', 'library', 'schedule', 'settings'] as const;
+export const PAGES = ['create', 'render', 'ideas', 'batch', 'library', 'schedule', 'settings', 'edit', 'series', 'assets'] as const;
 export type Page = (typeof PAGES)[number];
 
 function parse(): Route {
