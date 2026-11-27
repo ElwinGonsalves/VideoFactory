@@ -145,10 +145,21 @@ A missing `script.json` (the project folder was moved) leaves the log as it is a
 **Hand-off** builds one raw row per episode:
 
 ```python
-{"input_mode": "idea", "title": ep.title, "content": ep.brief or ep.title, "style": bible.style,
- "aspect_ratio": bible.aspect_ratio, "music_mood": bible.music_mood, "voice": bible.voice, "language": bible.language,
- "length": bible.length_sec, "platforms": platforms or bible.platforms, "auto_publish": mode == "schedule",
- "schedule_at": "", "series": f"{id}:{n}"}
+{
+    "input_mode": "idea",
+    "title": ep.title,
+    "content": ep.brief or ep.title,
+    "style": bible.style,
+    "aspect_ratio": bible.aspect_ratio,
+    "music_mood": bible.music_mood,
+    "voice": bible.voice,
+    "language": bible.language,
+    "length": bible.length_sec,
+    "platforms": platforms or bible.platforms,
+    "auto_publish": mode == "schedule",
+    "schedule_at": "",
+    "series": f"{id}:{n}",
+}
 ```
 
 It then calls `ui.server.batch_run({"mode": "scripts" if mode == "scripts" else "render", "raw": rows, "start", "interval"})`, imported lazily, so the rows get the same validation, upload-time maths and job as a spreadsheet. Episodes that are not `planned` (already written) are refused with a 400 listing their numbers, unless `mode` is `render` or `schedule`. For those modes, already-written episodes are skipped, and the response tells the creator to use the Operating Table to render them.

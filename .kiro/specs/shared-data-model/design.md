@@ -28,44 +28,50 @@ Everything extends code that already exists:
 
 ```python
 class AssetRecord(TypedDict, total=False):
-    id: str              # "upload:<sha16>" | "<source>:<source_id>" | "gen:<slug>:<n>"; stable, unique
-    kind: str            # image | video | audio | data   (audio covers music, sfx and voice)
-    origin: str          # upload | vault | generated
-    source: str          # upload | openverse | wikimedia | nasa | smithsonian | loc | internetarchive
-                         # | pixabay | freesound | owid | worldbank | generated
-    source_id: str       # id inside that source (Commons file title, NASA nasa_id, Pixabay id...)
-    title: str           # <= 200 chars
-    author: str          # <= 200 chars, "" when unknown
+    id: str  # "upload:<sha16>" | "<source>:<source_id>" | "gen:<slug>:<n>"; stable, unique
+    kind: str  # image | video | audio | data   (audio covers music, sfx and voice)
+    origin: str  # upload | vault | generated
+    source: str  # upload | openverse | wikimedia | nasa | smithsonian | loc | internetarchive
+    # | pixabay | freesound | owid | worldbank | generated
+    source_id: str  # id inside that source (Commons file title, NASA nasa_id, Pixabay id...)
+    title: str  # <= 200 chars
+    author: str  # <= 200 chars, "" when unknown
     author_url: str
-    license: str         # the licence text as the source gave it (kept for audit; old field name)
-    license_code: str    # one code from LICENSES below
+    license: str  # the licence text as the source gave it (kept for audit; old field name)
+    license_code: str  # one code from LICENSES below
     license_url: str
     commercial_ok: bool
     attribution_required: bool
-    credit: str          # credit_line(record), filled by make_record()
-    url: str             # download URL (never contains an API key)
-    thumb_url: str       # preview URL for search results (Pixabay allows temporary display only)
-    page_url: str        # landing page, required for every vault record
-    file: str            # file name inside the project's assets/media/ once fetched; old field name
+    credit: str  # credit_line(record), filled by make_record()
+    url: str  # download URL (never contains an API key)
+    thumb_url: str  # preview URL for search results (Pixabay allows temporary display only)
+    page_url: str  # landing page, required for every vault record
+    file: str  # file name inside the project's assets/media/ once fetched; old field name
     mime: str
     width: int
     height: int
     duration_sec: float
     bytes: int
-    description: str     # source caption, the user's note, or the LLM description (<= 400 chars)
+    description: str  # source caption, the user's note, or the LLM description (<= 400 chars)
     tags: list[str]
-    query: str           # the search that found it (old field name)
-    type: str            # legacy alias of kind for image/video (old field name; written for old readers)
-    fetched_at: str      # ISO-8601 UTC
-    data: dict[str, Any] # kind == "data" only: DataPayload below
+    query: str  # the search that found it (old field name)
+    type: str  # legacy alias of kind for image/video (old field name; written for old readers)
+    fetched_at: str  # ISO-8601 UTC
+    data: dict[str, Any]  # kind == "data" only: DataPayload below
 ```
 
 `DataPayload` (charts with real numbers):
 
 ```python
-{"indicator": "SP.POP.TOTL", "title": "Population, total", "unit": "people", "entity": "India",
- "points": [{"label": "2021", "value": 1414203896.0}, ...],   # <= 24 points, numeric values only
- "citation": "World Bank, World Development Indicators (SP.POP.TOTL)", "url": "https://data.worldbank.org/..."}
+{
+    "indicator": "SP.POP.TOTL",
+    "title": "Population, total",
+    "unit": "people",
+    "entity": "India",
+    "points": [{"label": "2021", "value": 1414203896.0}, ...],  # <= 24 points, numeric values only
+    "citation": "World Bank, World Development Indicators (SP.POP.TOTL)",
+    "url": "https://data.worldbank.org/...",
+}
 ```
 
 A data record converts to a chart scene visual with `assets.chart_visual(record)`, which returns `{"type": "chart", "heading", "label": unit, "data": points[-8:], "credit": citation}`. The existing chart visual reads `data`, `heading` and `label`. The credit is added for the credits block.

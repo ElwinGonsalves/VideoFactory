@@ -46,12 +46,14 @@ frontend/src/pages/Assets.tsx, components/vault/VaultSearch.tsx, ResultCard.tsx,
 ```python
 @dataclass(frozen=True)
 class Source:
-    name: str; label: str; kinds: tuple[str, ...]
-    key_env: str | None          # None = keyless; the key may also be optional with a fallback (smithsonian DEMO_KEY)
-    commercial_api: bool         # False = skip when commercial_only
-    min_interval: float          # seconds between calls in this process
-    terms: str                   # one-line summary shown in the UI
-    rate_limit: str              # e.g. "100/min"
+    name: str
+    label: str
+    kinds: tuple[str, ...]
+    key_env: str | None  # None = keyless; the key may also be optional with a fallback (smithsonian DEMO_KEY)
+    commercial_api: bool  # False = skip when commercial_only
+    min_interval: float  # seconds between calls in this process
+    terms: str  # one-line summary shown in the UI
+    rate_limit: str  # e.g. "100/min"
     search: Callable[[str, str, int, str | None], list[dict]]
 ```
 
