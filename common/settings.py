@@ -35,9 +35,13 @@ SECRET_KEYS = (
     "YOUTUBE_CLIENT_ID",
     "INSTAGRAM_CLIENT_ID",
     "TIKTOK_CLIENT_KEY",
+    "PIXABAY_API_KEY",
+    "FREESOUND_API_KEY",
+    "DATA_GOV_API_KEY",
 )
 ENV_KEYS = (
     *SECRET_KEYS,
+    "FREESOUND_CLIENT_ID",  # not secret, but never logged either
     "OLLAMA_HOST",
     "OPENAI_BASE_URL",
     "INSTAGRAM_USER_ID",
@@ -92,6 +96,8 @@ DEFAULTS: dict[str, Any] = {
     "scheduler": {"keep_awake": True, "safe_publish": True, "pre_check_minutes": 7},
     # weekly: the scheduler daemon syncs views/likes every Monday 09:00 (yt-dlp). channel_url matches videos by title.
     "analytics": {"weekly": False, "channel_url": ""},
+    # Public asset vault: commercial-safe hides NC licences and NC-only APIs. sources: {"name": False} turns one off.
+    "vault": {"commercial_only": True, "sources": {}},
 }
 
 

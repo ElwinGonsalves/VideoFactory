@@ -195,6 +195,8 @@ def validate_script(script: dict[str, Any], look: str = "concept") -> list[str]:
     used: set[str] = set()
     prev: str | None = None
     for i, scene in enumerate(script.get("scenes", [])):
+        if scene.get("beat") == "credits":
+            continue  # the credits card stays readable text (common.assets.apply_credits)
         before = (scene.get("visual") or {}).get("type", "headline")
         scene["visual"] = ensure_concrete(
             scene.get("visual") or {}, scene.get("narration", ""), look, used=used, index=i, prev=prev

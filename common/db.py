@@ -54,6 +54,46 @@ CREATE TABLE IF NOT EXISTS llm_usage (
     output_tokens INTEGER NOT NULL DEFAULT 0,
     cost_usd REAL NOT NULL DEFAULT 0
 );
+-- Series workspace (CRUD + validation in series/store.py). Added with IF NOT EXISTS, so an existing
+-- projects.db upgrades in place and keeps its rows. Views/likes stay in analytics, keyed by project_id.
+CREATE TABLE IF NOT EXISTS series (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    topic TEXT NOT NULL DEFAULT '',
+    bible TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS series_concepts (
+    series_id TEXT NOT NULL,
+    id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    prereqs TEXT NOT NULL DEFAULT '[]',
+    position INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (series_id, id)
+);
+CREATE TABLE IF NOT EXISTS episodes (
+    series_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'planned',
+    project_id TEXT UNIQUE,
+    brief TEXT NOT NULL DEFAULT '',
+    hook TEXT NOT NULL DEFAULT '',
+    concepts TEXT NOT NULL DEFAULT '[]',
+    topics TEXT NOT NULL DEFAULT '[]',
+    key_terms TEXT NOT NULL DEFAULT '[]',
+    recap TEXT NOT NULL DEFAULT '',
+    teaser TEXT NOT NULL DEFAULT '',
+    stats TEXT NOT NULL DEFAULT '{}',
+    assets TEXT NOT NULL DEFAULT '[]',
+    log_source TEXT NOT NULL DEFAULT 'plan',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (series_id, number)
+);
+CREATE INDEX IF NOT EXISTS episodes_project ON episodes(project_id);
 """
 
 

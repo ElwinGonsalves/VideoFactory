@@ -113,13 +113,21 @@ def synth_scene(text: str, engine: str, voice: str, rate: str) -> Path:
     return dest
 
 
-def build_narration(texts: list[str], engine: str, voice: str, rate: str, out_wav: Path) -> list[dict]:
-    """Concatenate scene audio with short gaps. Returns scene timings in seconds."""
+def build_narration(
+    texts: list[str], engine: str, voice: str, rate: str, out_wav: Path, holds: list[float] | None = None
+) -> list[dict]:
+    """Concatenate scene audio with short gaps. Returns scene timings in seconds.
+
+    `holds` (aligned with texts) pads a scene with silence so it lasts at least that long; an empty text
+    with a hold is a silent card of that length instead of the default 1 s.
+    """
     pieces: list[np.ndarray] = []
     scenes: list[dict] = []
     cursor = 0.0
     gap = np.zeros(int(SCENE_GAP_SEC * SAMPLE_RATE), dtype=np.float32)
     for i, text in enumerate(texts):
+        hold = holds[i] if holds and i < len(holds) else 0.0
+        hold = max(0.0, min(10.0, float(hold or 0)))
         if text:
             data, sr = sf.read(str(synth_scene(text, engine, voice, rate)), dtype="float32")
             if sr != SAMPLE_RATE:
@@ -127,7 +135,9 @@ def build_narration(texts: list[str], engine: str, voice: str, rate: str, out_wa
             if data.ndim > 1:
                 data = data.mean(axis=1)
         else:
-            data = np.zeros(int(1.0 * SAMPLE_RATE), dtype=np.float32)
+            data = np.zeros(int((hold or 1.0) * SAMPLE_RATE), dtype=np.float32)
+        if len(data) < int(hold * SAMPLE_RATE):  # padding after synthesis, so the TTS cache is unchanged
+            data = np.concatenate([data, np.zeros(int(hold * SAMPLE_RATE) - len(data), dtype=np.float32)])
         length = len(data) / SAMPLE_RATE
         end = cursor + length + (SCENE_GAP_SEC if i < len(texts) - 1 else 0.0)
         scenes.append({"index": i, "start": round(cursor, 3), "end": round(end, 3), "text": text})
@@ -230,16 +240,19 @@ def run_pipeline(
     rate: str | None = None,
     whisper_model: str = "auto",
     device: str = "auto",
+    script: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    script = read_json(script_path)
+    """`script` (optional) is the in-memory script make_video already prepared (e.g. with the credits card)."""
+    script = script if script is not None else read_json(script_path)
     cfg = script.get("voice", {})
     engine = engine or cfg.get("engine", "edge-tts")
     voice = voice or cfg.get("voice") or DEFAULT_VOICES[engine]
     rate = rate or cfg.get("rate", "+0%")
     texts = scene_texts(script)
+    holds = [float(s.get("hold_sec") or 0) for s in script.get("scenes") or []] or None
 
     narration = out_dir / "narration.wav"
-    scenes = build_narration(texts, engine, voice, rate, narration)
+    scenes = build_narration(texts, engine, voice, rate, narration, holds)
     total = scenes[-1]["end"]
 
     if script.get("language") in ("hindi", "hinglish"):

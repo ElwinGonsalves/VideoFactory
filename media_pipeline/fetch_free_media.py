@@ -165,19 +165,32 @@ SOURCES: dict[str, Callable[[str, int, str], list[Record]]] = {
 }
 
 
-def download_cached(url: str) -> Path:
-    """Download once; later calls reuse the file keyed by the URL's SHA-256."""
+def download_cached(url: str, max_bytes: int | None = None) -> Path:
+    """Download once; later calls reuse the file keyed by the URL's SHA-256.
+
+    With `max_bytes`, a larger file (by Content-Length, then while streaming) raises ValueError.
+    """
     CACHE.mkdir(parents=True, exist_ok=True)
     ext = Path(url.split("?")[0]).suffix.lower() or ".bin"
     dest = CACHE / f"{sha256_text(url)[:32]}{ext}"
     if dest.exists() and dest.stat().st_size > 0:
         return dest
     tmp = dest.with_suffix(dest.suffix + ".part")
+    too_big = ValueError(f"file is larger than {(max_bytes or 0) // (1 << 20)} MB")
     with requests.get(url, headers=HEADERS, timeout=120, stream=True) as r:
         r.raise_for_status()
+        if max_bytes and int(r.headers.get("Content-Length") or 0) > max_bytes:
+            raise too_big
+        size = 0
         with tmp.open("wb") as fh:
             for chunk in r.iter_content(1 << 16):
+                size += len(chunk)
+                if max_bytes and size > max_bytes:
+                    break
                 fh.write(chunk)
+        if max_bytes and size > max_bytes:
+            tmp.unlink(missing_ok=True)  # our own partial download, never a user file
+            raise too_big
     return safe_replace(tmp, dest)
 
 

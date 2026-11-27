@@ -1434,7 +1434,7 @@ def get_settings() -> dict[str, Any]:
 
 @app.put("/api/settings/prefs")
 def put_prefs(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
-    allowed = {"llm", "defaults", "publish", "analytics"}
+    allowed = {"llm", "defaults", "publish", "analytics", "vault"}
     channel = str((body.get("analytics") or {}).get("channel_url") or "").strip()
     if channel and not channel.startswith(("https://", "http://")):
         # It reaches yt-dlp's argument list; "--exec ..." would otherwise be read as an option.
@@ -1551,6 +1551,16 @@ def health() -> dict[str, Any]:
 @app.post("/api/smoke")
 def smoke() -> dict[str, Any]:
     return jobs.submit("smoke", "smoke test (5 s render)", ["scripts/smoke_test.py"]).public()
+
+
+# ------------------------------------------------------------------ feature routers (one owner each)
+# `python ui/server.py` runs this file as __main__; the routers' lazy `from ui import server` must get this
+# module (and its JobManager), not a second copy.
+sys.modules.setdefault("ui.server", sys.modules[__name__])
+from ui import routes_edit, routes_series, routes_vault  # noqa: E402
+
+for _r in (routes_edit, routes_series, routes_vault):
+    app.include_router(_r.router)
 
 
 def main() -> int:

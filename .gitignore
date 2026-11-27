@@ -75,3 +75,6 @@ ui/logs/
 studio/public/textures/
 # Built React UI (recreate: python scripts/bootstrap.py --frontend, or start.ps1)
 frontend/dist/
+# Vault search cache and users' uploaded files (stay on disk, never committed)
+vault/cache/
+projects/*/uploads/

@@ -23,7 +23,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from audio_pipeline import make_voice_and_subs, mix_music_and_sfx, sfx  # noqa: E402
-from common import ROOT, db, paths, read_json, settings, write_json  # noqa: E402
+from common import ROOT, assets, db, paths, read_json, settings, write_json  # noqa: E402
 from media_pipeline.fetch_free_media import fetch_scene_media  # noqa: E402
 from pipeline import render  # noqa: E402
 from pipeline.router import route  # noqa: E402
@@ -68,14 +68,12 @@ def build_meta(
 ) -> dict[str, Any]:
     music = attribution.get("music", {})
     credit = f"Music: {music.get('title', '?')} by {music.get('artist', '?')} ({music.get('license', '?')})"
-    media_credits = [
-        f"{m.get('title', '')} - {m.get('author', '')} ({m.get('license', '')})" for m in attribution.get("media", [])
-    ]
+    media_credits = assets.credits_block(assets.used_records(script, attribution.get("media", [])))
     g = generated or {}
     user = script.get("metadata") or {}  # edits from the Library tab always win
     description = user.get("description") or g.get("description") or script.get("description", script.get("title", ""))
     if media_credits:
-        description += "\n\nMedia:\n" + "\n".join(media_credits)
+        description += "\n\n" + media_credits
     platforms = script.get("platforms", ["youtube"])
     hashtags = (
         user.get("hashtags") or g.get("hashtags") or [f"#{t.replace(' ', '')}" for t in script.get("tags", [])[:5]]
@@ -142,11 +140,16 @@ def produce(
     run_dir = project / "assets"
     for credit in fetch_scene_media(script, run_dir / "media", slug):  # image scenes without a photo
         print(f"      media: {credit['source']} {credit['file']}", flush=True)
+    media_json = run_dir / "media" / "attribution.json"
+    if assets.apply_credits(script, assets.used_records(script, read_json(media_json) if media_json.exists() else [])):
+        print("      credits: card updated for the assets that need attribution", flush=True)
     for note in validate_visuals(script, r.look):  # text-only scenes become illustrated ones
         print(f"      visuals: {note}", flush=True)
 
     print(f"[1/6] voice + captions ({style}, {aspect})", flush=True)
-    timing = make_voice_and_subs.run_pipeline(script_path, run_dir, whisper_model=whisper_model, device=device)
+    timing = make_voice_and_subs.run_pipeline(
+        script_path, run_dir, whisper_model=whisper_model, device=device, script=script
+    )
 
     print(f"[2/6] music bed ({mood}) with ducking + sfx", flush=True)
     track = mix_music_and_sfx.choose_track(mood, slug)
