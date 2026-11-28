@@ -31,6 +31,8 @@ def _scene_for(plan: dict[str, Any], i: int, line: str, m: dict[str, Any]) -> di
     a = project.asset(plan, m.get("asset"))
     if a and not a.get("excluded"):
         sc["asset"] = a["id"]
+    elif chart := next((c for c in plan.get("charts") or [] if c.get("text") == line), None):
+        sc["visual"], sc["asset"] = chart["visual"], chart["record"]["id"]  # a series episode's data chart
     return sc
 
 
@@ -68,9 +70,10 @@ def draft(plan: dict[str, Any]) -> tuple[dict[str, Any], list[int]]:
 
 def used_records(plan: dict[str, Any], script: dict[str, Any]) -> list[dict[str, Any]]:
     ids = {s.get("asset") for s in script["scenes"] if s.get("asset")} | {(script.get("music") or {}).get("asset")}
+    charts = {c["record"]["id"]: c["record"] for c in plan.get("charts") or []}
     return [
         {k: v for k, v in a.items() if k in assets.AssetRecord.__annotations__}
-        for a in plan["assets"]
+        for a in [*plan["assets"], *charts.values()]
         if a["id"] in ids
     ]
 

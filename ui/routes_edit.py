@@ -67,10 +67,17 @@ def _episode_seed(stamp: Any) -> dict[str, Any]:
     path = PROJECTS / str(ep.get("project_id") or "") / "script.json"
     if not ep.get("project_id") or not path.exists():
         raise HTTPException(400, f"episode {n} has no script yet: write it in the Grimoire first")
-    lines = [" ".join(str(s.get("narration") or "").split())[:300] for s in read_json(path).get("scenes") or []]
+    scenes = read_json(path).get("scenes") or []
+    lines = [" ".join(str(s.get("narration") or "").split())[:300] for s in scenes]
+    data = {r["id"]: r for r in ep.get("assets") or [] if r.get("kind") == "data" and r.get("id")}
+    # keyed by line text: a cut or edited line simply loses its chart (editor/build.draft)
+    charts = [{"text": t, "visual": s["visual"], "record": data[s["asset"]]}
+              for s, t in zip(scenes, lines, strict=True) if t and s.get("asset") in data and s.get("visual")]  # fmt: skip
     b = (series or {}).get("bible") or {}
     out: dict[str, Any] = {"lines": [x for x in lines if x][: project.MAX_LINES], "series": {"id": sid, "episode": n},
                            "target_sec": max(15, min(60, int(b.get("length_sec") or 45) // 5 * 5))}  # fmt: skip
+    if charts:
+        out["charts"] = charts
     out["script_text"] = "\n\n".join(out["lines"])
     if b.get("aspect_ratio") in project.ASPECTS:
         out["aspect"] = b["aspect_ratio"]

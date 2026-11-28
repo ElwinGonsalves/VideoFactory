@@ -540,3 +540,32 @@ def test_edit_from_a_written_episode(api, tmp_path, monkeypatch) -> None:
     assert plan["title"] == "The stable square" and plan["series"] == {"id": sid, "episode": 1}
     assert plan["lines"] == [s["narration"] for s in SCRIPT["scenes"]] and plan["target_sec"] == 50
     assert plan["style"] == "concept_explainer" and plan["aspect"] == "9:16" and plan["status"] == "draft"
+
+
+def test_edit_from_an_episode_keeps_its_chart(api, tmp_path, monkeypatch) -> None:
+    """The episode's data chart survives the hand-over to the Stitching Room: chart scene, record and credit."""
+    import common
+    from common import assets, slugs, write_json
+    from editor import build, project
+
+    monkeypatch.setattr(common, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr(project, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr(slugs, "existing_slugs", lambda: set())
+    rec = {**CHART, "license_code": "wb-cc-by", "attribution_required": True, "page_url": "https://data.worldbank.org/"}
+    sid = api.post("/api/series", json={"name": "Game Theory in 60", "bible": BIBLE}).json()["id"]
+    store.add_episode(sid, "The stable square", assets=[rec])
+    scenes = [dict(s) for s in SCRIPT["scenes"]]
+    scenes[2].update(visual=assets.chart_visual(rec), asset=rec["id"])
+    write_json(tmp_path / "projects" / "ep-chart" / "script.json", {**SCRIPT, "scenes": scenes, "assets": [rec]})
+    api.post(f"/api/series/{sid}/episodes/1/link", json={"slug": "ep-chart"})
+    plan = api.post("/api/edit", json={"series": f"{sid}:1"}).json()
+    assert [c["record"]["id"] for c in plan["charts"]] == [rec["id"]]
+    assert plan["charts"][0]["text"] == plan["lines"][2]
+    script, _ = build.draft(plan)
+    chart = script["scenes"][2]
+    assert chart["visual"]["type"] == "chart" and chart["asset"] == rec["id"]
+    used = build.used_records(plan, script)
+    assert [r["id"] for r in used] == [rec["id"]]
+    assert assets.apply_credits(script, used) and script["scenes"][-1]["beat"] == "credits"
+    plan["lines"][2] = "An edited line has no chart any more."
+    assert "asset" not in build.draft(plan)[0]["scenes"][2]
