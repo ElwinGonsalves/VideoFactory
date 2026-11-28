@@ -153,15 +153,31 @@ def do_assets() -> None:
 
 
 def do_mcp() -> None:
-    """Workspace MCP config for the handanim whiteboard server (absolute venv path, gitignored)."""
+    """Workspace MCP config for the read-only videofactory server and the handanim whiteboard server (absolute
+    venv path, gitignored)."""
+    vf_tools = [
+        "list_styles",
+        "vault_search",
+        "data_search",
+        "series_memory",
+        "coldspots",
+        "check_assets",
+        "probe_video",
+    ]
     cfg = {
         "mcpServers": {
+            "videofactory": {
+                "command": str(VENV_PY.resolve()),
+                "args": [str((ROOT / "scripts" / "vf_mcp.py").resolve())],
+                "disabled": False,
+                "autoApprove": vf_tools,  # every tool is read-only
+            },
             "handanim": {
                 "command": str(VENV_PY.resolve()),
                 "args": ["-m", "aianim.mcp_server"],
                 "disabled": False,
                 "autoApprove": [],
-            }
+            },
         }
     }
     dest = ROOT / ".kiro" / "settings" / "mcp.json"

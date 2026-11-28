@@ -83,3 +83,9 @@ def test_mcp_server_lists_and_calls_tools(tmp_path, monkeypatch):
                          "params": {"name": "check_assets", "arguments": {"slug": "../x"}}})  # fmt: skip
     assert bad["result"]["isError"]
     assert vf_mcp.handle({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "rm"}})["error"]
+
+
+def test_mcp_example_auto_approves_exactly_the_read_only_tools():
+    example = json.loads((vf_mcp.ROOT / ".kiro" / "settings" / "mcp.example.json").read_text(encoding="utf-8"))
+    assert set(example["mcpServers"]["videofactory"]["autoApprove"]) == set(vf_mcp.TOOLS)
+    assert "<absolute path to video-factory>" in example["mcpServers"]["videofactory"]["command"]  # no real paths
