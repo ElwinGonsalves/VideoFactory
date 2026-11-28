@@ -1,7 +1,7 @@
 # Tasks: Own-assets editor (lane A)
 
-- **Branch:** `feat/own-assets-editor`.
-- **Worktree:** `.worktrees/own-assets-editor`, off `integration` after the shared-data-model foundation.
+- **Branch:** `kiroween/own-assets`.
+- **Worktree:** `.worktrees/feat-own-assets`, off `integration` after the shared-data-model foundation.
 - **Test server:** port 8781.
 - **Renders and browser runs:** one at a time across all lanes. Ask the parent before starting one.
 

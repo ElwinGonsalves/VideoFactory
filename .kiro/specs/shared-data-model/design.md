@@ -307,7 +307,7 @@ All of these are optional. An old script works unchanged.
 The new keys have these owners:
 
 - **foundation:** `hold_sec` in `build_narration`, and the skipping of credits scenes in `validate_script`;
-- **lane A:** `voice.engine == "user"` (in `run_pipeline`), `music` (in `make_video`), and `video` and `focus`/`ken_burns` (in `studio/SceneView.tsx` and `pipeline/visuals.CONCRETE`);
+- **lane A:** `voice.engine == "user"` (in `run_pipeline`), `music` (in `make_video`), and `video` and `focus`/`ken_burns` (in `studio/src/components/SceneView.tsx` and `pipeline/visuals.CONCRETE`);
 - **lane B:** the `series` stamp (written by the series writer). Readers ignore it if it is absent.
 
 **`hold_sec` in `build_narration`.** Its signature gains `holds: list[float] | None = None`, aligned with `texts`. After a scene's audio, the function appends silence of `max(0, hold - len(audio)/48000)`. An empty text with a hold uses the hold instead of the fixed 1 s. `run_pipeline` passes `[float(s.get("hold_sec") or 0) for s in scenes]`, clamped to 0..10. The TTS cache is unchanged, because padding is applied after synthesis.

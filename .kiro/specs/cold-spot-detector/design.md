@@ -72,7 +72,7 @@ The spot id is `s<scene>-<kind>`, which is stable across runs. The fix endpoint 
   4. `hold_sec` is split proportionally to the words. `asset` is copied to both halves.
 
   Not offered for scenes with fewer than 8 words.
-- **`trim_hold`.** `hold_sec = max(0, limit − narration_estimate)`. Offered only when `hold_sec > 0`.
+- **`trim_hold`** (as built). `hold_sec` is a minimum scene length in `audio_pipeline`, not extra time after the voice, so the fix sets `hold_sec = max(speech_estimate, limit)`, rounded to 0.1 s, and removes `hold_sec` when that equals the speech. Offered only when the current hold is longer than both the speech and the new value, that is, when the hold is what makes the scene long.
 - **`cut_text`.** `items = items[:3]`. `heading` is clipped to 6 words, adding "…" when it was clipped. `text` is clipped to 10 words.
 - **`make_concrete`.** `visual = ensure_concrete(visual, narration, look)`, with `look` from `pipeline.router.route(style).look`.
 - **`add_motion`.**
@@ -153,3 +153,12 @@ The undo folder is added to `.gitignore` as `projects/*/.coldspots/`.
 - **API:** `TestClient` for check, fix, stale fix 409, undo, and the job-running 409, with the job manager stubbed.
 - **Studio:** `tsc --noEmit`, plus one QA still with `punch_in` (rendered one at a time).
 - **Browser test in Wave 2 E:** Render page, check, one fix, undo, render enabled, with effects on and with effects off.
+
+## As built (Wave 2 review and lane E)
+
+- A slow hook caused by a first sentence of more than 14 words has no automatic fix. Rewording needs the creator, and LLM rewrites are out of scope.
+- An image scene without `src` counts as a photo that `make_video` will fetch, not as a headline.
+- `cut_text` also clips bullets to 6 words and the label to 4, so the fix clears the `text_heavy` spot in the common case.
+- `pipeline/visuals.ensure_concrete` keeps `punch_in`. Without that, `add_motion` on a text-first scene would be lost in the render-time upgrade.
+- Undo never deletes anything: `stack.json` holds the order of the 10 rotating `undo-<n>.json` slots.
+- AC 8 (render after a fix) was proven in lane E's `scripts/e2e_check.py`; see tasks.md task 6.

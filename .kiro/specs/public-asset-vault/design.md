@@ -158,7 +158,7 @@ LoC calls run in the pool too, but the source's own lock serialises them with at
 
 ## Frontend
 
-- **`VaultSearch`** (`components/vault/VaultSearch.tsx`) takes the props `{kinds: Kind[]; onPick(record: AssetRecord): void; commercialOnly?: boolean; compact?: boolean; initialQuery?: string}`. It is used:
+- **`VaultSearch`** (`components/vault/VaultSearch.tsx`) takes the props `{kinds: Kind[]; onPick(record: AssetRecord, opts?: {commercial: boolean}): void; commercialOnly?: boolean; compact?: boolean; initialQuery?: string}`. It is used:
   - on the Boneyard page, full size;
   - in the editor's "Find in Boneyard" overlay, inside `Overlay.tsx` (focus trap, Escape);
   - in the series episode "Attach data" overlay, with `kinds=["data"]`.

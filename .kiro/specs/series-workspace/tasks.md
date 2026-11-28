@@ -1,7 +1,7 @@
 # Tasks: Series workspace (lane B)
 
-- **Branch:** `feat/series-workspace`.
-- **Worktree:** `.worktrees/series-workspace`, off `integration` after the shared-data-model foundation.
+- **Branch:** `kiroween/series`.
+- **Worktree:** `.worktrees/feat-series`, off `integration` after the shared-data-model foundation.
 - **Test server:** port 8782.
 - **Renders and browser runs:** one at a time across all lanes.
 
