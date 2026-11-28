@@ -44,7 +44,8 @@ def search(query: str, count: int, kind: str, orientation: str | None = None) ->
         }
         if kind == "image":
             out.append({**common, "url": h.get("largeImageURL") or h.get("webformatURL") or "",
-                        "thumb_url": h.get("webformatURL") or h.get("previewURL") or "",
+                        # previewURL is on cdn.pixabay.com; webformatURL (pixabay.com/get/) answers 429 to bursts
+                        "thumb_url": h.get("previewURL") or "",
                         "width": h.get("imageWidth") or 0, "height": h.get("imageHeight") or 0})  # fmt: skip
         else:
             pick = _video_pick(h.get("videos") or {})

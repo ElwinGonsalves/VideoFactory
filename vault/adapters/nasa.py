@@ -17,7 +17,12 @@ def search(query: str, count: int, kind: str, orientation: str | None = None) ->
     for item in ((body.get("collection") or {}).get("items") or [])[:count]:
         data = (item.get("data") or [{}])[0]
         nasa_id = data.get("nasa_id", "")
-        files = get_json("nasa", item["href"])
+        # images: the search answer already links the renditions; videos need the per-item manifest (~2.5 s each)
+        files = (
+            [lk.get("href", "") for lk in item.get("links") or []]
+            if kind == "image"
+            else get_json("nasa", item["href"])
+        )
         want = ("~large.jpg", "~medium.jpg", "~orig.jpg") if kind == "image" else ("~mobile.mp4", "~medium.mp4")
         url = next((a for suffix in want for a in files if a.endswith(suffix)), None)
         if not url or not nasa_id:

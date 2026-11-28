@@ -50,9 +50,11 @@ LOC = {"results": [
      "image_url": ["https://tile.loc.gov/2.jpg"], "rights_advisory": ["Rights status not evaluated."]},
 ]}  # fmt: skip
 NASA_SEARCH = {"collection": {"items": [
-    {"href": "https://images-assets.nasa.gov/image/A/collection.json", "data": [{"nasa_id": "A", "title": "Moon"}]},
+    {"href": "https://images-assets.nasa.gov/image/A/collection.json", "data": [{"nasa_id": "A", "title": "Moon"}],
+     "links": [{"href": "https://images-assets.nasa.gov/image/A/A~medium.jpg"}, {"href": "https://images-assets.nasa.gov/image/A/A~thumb.jpg"}]},
     {"href": "https://images-assets.nasa.gov/image/B/collection.json",
-     "data": [{"nasa_id": "B", "title": "Comet", "description": "Image courtesy of Some Observatory"}]},
+     "data": [{"nasa_id": "B", "title": "Comet", "description": "Image courtesy of Some Observatory"}],
+     "links": [{"href": "https://images-assets.nasa.gov/image/B/B~medium.jpg"}]},
 ]}}  # fmt: skip
 WB_LIST = [{"page": 1, "total": 3}, [
     {"id": "SP.DYN.LE00.IN", "name": "Life expectancy at birth, total (years)", "unit": ""},
@@ -191,6 +193,7 @@ def test_internetarchive_needs_an_open_licence_url(net: dict[str, Any]) -> None:
     out = vault.search("mill", sources=["internetarchive"])
     assert [r["source_id"] for r in out["results"]] == ["ok1"] and out["blocked"] == 1
     assert "licenseurl:*" in net["calls"][0]["params"]["q"]
+    assert sum("/metadata/" in u for u in _hosts(net)) == 1  # no slow metadata call for a blocked item
 
 
 # ------------------------------------------------------------------ cache, keys, rate limits (AC 2, 7, 8)

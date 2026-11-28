@@ -12,6 +12,7 @@ from common import ROOT, sha256_text, write_json
 
 CACHE_DIR = ROOT / "vault" / "cache"
 SEARCH_TTL = 24 * 3600  # Pixabay requires 24 h caching; the same TTL keeps the other APIs light
+RAW_VERSION = "2"
 DATA_LIST_TTL = 30 * 24 * 3600  # indicator lists (World Bank WDI) and data searches
 DATA_SERIES_TTL = 7 * 24 * 3600  # one fetched series
 
@@ -25,7 +26,8 @@ def _clean(obj: Any) -> Any:
 
 
 def search_path(source: str, kind: str, query: str, orientation: str | None, limit: int) -> Path:
-    key = sha256_text(source, kind, query.strip().lower(), orientation or "", str(limit))
+    # RAW_VERSION: bump when an adapter's raw shape changes, so old answers are not reused
+    key = sha256_text(RAW_VERSION, source, kind, query.strip().lower(), orientation or "", str(limit))
     return CACHE_DIR / "search" / source / f"{key}.json"
 
 
