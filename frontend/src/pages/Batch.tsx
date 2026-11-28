@@ -296,10 +296,10 @@ export default function Batch() {
             <Button icon={Link2} loading={busy} onClick={loadSheet} className="sm:mb-[1.6rem]">Load Sheet</Button>
           </div>
         </Panel>
-        <Panel id="batch-sample" title="Start from the sample" description="Twelve columns, example rows and a README tab. Friendly spellings work: “Case Study”, “vertical”, “yt, insta”.">
+        <Panel id="batch-sample" title="Start from the sample" description="Thirteen columns, example rows and a README tab. Friendly spellings work: “Case Study”, “vertical”, “yt, insta”.">
           <LinkButton href={withToken('/api/batch/sample')} download="video-factory-batch-sample.xlsx" icon={Download}>Download Sample Excel</LinkButton>
           <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-sm">
-            {[['input_mode', 'idea or script'], ['title', 'becomes the folder'], ['content', 'the idea or full script'], ['style', 'e.g. whiteboard'], ['aspect_ratio', '9:16, 16:9, 1:1'], ['music_mood', 'chill, documentary…'], ['voice', 'empty = style narrator'], ['auto_publish', 'yes or no'], ['platforms', 'youtube,instagram'], ['schedule_at', 'optional time'], ['language', 'english, hinglish, hindi'], ['length', 'e.g. 45s or 3m']].map(([k, v]) => (
+            {[['input_mode', 'idea or script'], ['title', 'becomes the folder'], ['content', 'the idea or full script'], ['style', 'e.g. whiteboard'], ['aspect_ratio', '9:16, 16:9, 1:1'], ['music_mood', 'chill, documentary…'], ['voice', 'empty = style narrator'], ['auto_publish', 'yes or no'], ['platforms', 'youtube,instagram'], ['schedule_at', 'optional time'], ['language', 'english, hinglish, hindi'], ['length', 'e.g. 45s or 3m'], ['series', 'optional, e.g. my-series:4']].map(([k, v]) => (
               <div key={k} className="contents">
                 <dt className="font-mono text-xs leading-5 text-moss">{k}</dt>
                 <dd className="text-fog">{v}</dd>

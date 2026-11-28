@@ -17,4 +17,4 @@
   - `components/series/`: BibleForm, GlossaryTable, ConceptMap (SVG plus list view), EpisodeLog, StatsEditor, PlanBoard and HandoffBar.
 
   Run `npm run build` and `ui_audit` on 8782 (one browser run at a time). _(R1–R9; AC 9)_
-- [ ] 8. Docs: ARCHITECTURE (series tables in use, the batch `series` column, continuity), BATCH_SHEETS (the `series` column), and FIRST_VIDEO_GUIDE ("Start a Shorts series"). Then run ruff, pytest and tsc. _(all)_
+- [x] 8. Docs: ARCHITECTURE (series tables in use, the batch `series` column, continuity), BATCH_SHEETS (the `series` column), and FIRST_VIDEO_GUIDE ("Start a Shorts series"). Then run ruff, pytest and tsc. _(all)_

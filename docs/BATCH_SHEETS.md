@@ -22,6 +22,9 @@ Queue many videos from a spreadsheet in the **Batch** tab. Videos render strictl
 | `auto_publish` | `yes`/`no`: add an upload job after rendering |
 | `platforms` | `youtube,instagram,tiktok` (comma separated; default `youtube`) |
 | `schedule_at` | Optional local time, e.g. `2026-12-01 20:00`. Empty: the row gets `start + k x interval`, counting only rows that auto-publish |
+| `language` | Optional: `english`, `hinglish` or `hindi`. Empty = Settings default |
+| `length` | Optional, idea rows: `45`, `45s` or `3m` (15 s to 30 min). Empty = Settings default |
+| `series` | Optional: `<series id>:<episode number>`, e.g. `game-theory-60:4`. The row then follows that series' bible (its style, aspect, mood, voice, language and length win over the row's), gets the intro, recap, teaser and outro, and fills the episode log. A missing episode number is added to the series. Errors: `series: unknown series <id>`, `series: use <id>:<number>` |
 
 At most 100 rows. Empty `style`, `aspect_ratio` and `music_mood` fall back to your Settings defaults.
 

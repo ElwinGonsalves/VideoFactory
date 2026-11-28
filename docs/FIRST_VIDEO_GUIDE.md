@@ -87,6 +87,13 @@ Terminal: `python -m editor.cli plan <slug> [--no-llm]`, `python -m editor.cli b
 
 **From a reference video.** In **Ideas**, choose *Learn from Reference Video(s)*, paste links, set **Analysis depth** (Fast = the first 20 seconds, Detailed = the whole video) and click **Analyze + propose ideas**. Saved Style Blueprints are listed on the same page and can be reused in *Brainstorm*. Ideas that repeat a video you already made are filtered out.
 
+**Start a Shorts series.** Open **The Grimoire** (Series) and click **Start a Series**, for example *Game Theory in 60*. Then:
+1. **Bible**: the audience, tone and hook format; the style, aspect, length (15 to 60 s), voice, mood and language every episode uses; an optional spoken intro and outro; the glossary. Click **Bind to the Grimoire**.
+2. **Concept Map**: add concepts and tick what each one needs (Nash equilibrium needs Payoff matrix), or click **Suggest a Map** and review it. A loop of prerequisites is refused and named. Green is covered, yellow is ready to teach, grey is locked.
+3. **Plan Next**: choose how many episodes (1 to 10) and click **Plan Next Episodes**. The planner teaches ready concepts first, skips what the series already covered and fills glossary gaps. With the language-model switch off (or with no working key) it still plans from the learning path. **Accept** the proposals you want.
+4. Tick the planned episodes and choose **Write scripts**, **Write and render**, or **Write, render and schedule** (first upload, gap, platforms). This is one Batch job; follow it on the Batch page. Each script gets its episode number in the title, a "Previously" line, a "Next time" line, and fills in its own log.
+5. **Episodes**: the log (hook, key terms, status). Add views, likes and average view % by hand, link a project you made elsewhere, or attach a real-number chart to a planned episode.
+
 Terminal equivalents: `python -m llm.cli write-script --prompt "..."`, `python -m llm.cli write-script --mode script --text-file my.txt --title "..."`, `python analyzer\analyze_reference.py analyze <url> --style my_style`.
 
 ## 6. One-time login for uploads
