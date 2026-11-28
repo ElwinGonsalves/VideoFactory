@@ -1,0 +1,85 @@
+"""The scripts behind the Kiro hooks and the VideoFactory MCP server."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from scripts import check_assets, hook_tests, secret_guard, vf_mcp
+
+
+def _project(tmp_path: Path, records: list[dict], scenes: list[dict]) -> Path:
+    proj = tmp_path / "p"
+    proj.mkdir()
+    (proj / "script.json").write_text(json.dumps({"scenes": scenes, "assets": records}), encoding="utf-8")
+    return proj
+
+
+def test_check_assets_flags_refused_licence_missing_record_and_key_in_url(tmp_path):
+    recs = [
+        {"id": "ok", "license_code": "cc-by", "credit": "x", "page_url": "https://a"},
+        {"id": "nd", "license_code": "cc-by-nd", "credit": "x", "page_url": "https://a"},
+        {"id": "nocredit", "license_code": "cc-by"},
+        {"id": "keyed", "license_code": "cc0", "url": "https://a/x.jpg?key=SECRET"},
+        {"id": "nc", "license_code": "cc-by-nc", "credit": "x", "page_url": "https://a"},
+        {"id": "mine", "license_code": "user-owned"},
+    ]
+    scenes = [{"asset": "ok"}, {"asset": "ghost"}, {"visual": {"src": "assets/p/media/s01.jpg"}}]
+    errors, warnings = check_assets.check(_project(tmp_path, recs, scenes))
+    text = "\n".join(errors)
+    assert "scene 2: asset ghost" in text
+    assert "nd: licence cc-by-nd" in text
+    assert "nocredit: cc-by needs a credit" in text
+    assert "keyed: url carries a credential" in text and "SECRET" not in text
+    assert not any(e.startswith(("ok:", "nc:", "mine:")) for e in errors)
+    assert any("nc: cc-by-nc is non-commercial" in w for w in warnings)
+    assert any("s01.jpg not fetched yet" in w for w in warnings)
+
+
+def test_check_assets_cli_exit_codes(tmp_path):
+    clean = _project(tmp_path, [{"id": "a", "license_code": "cc0"}], [{"asset": "a"}])
+    assert check_assets.main([str(clean / "script.json")]) == 0
+    assert check_assets.main([str(tmp_path / "missing")]) == 0  # nothing to check yet
+    (clean / "script.json").write_text(json.dumps({"scenes": [{"asset": "b"}]}), encoding="utf-8")
+    assert check_assets.main([str(clean)]) == 1
+
+
+def test_secret_guard_names_the_variable_never_the_value(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("GROQ_API_KEY=abcdefghijklmnop1234\nSHORT=abc\n# X=commentedoutvalue123\n", encoding="utf-8")
+    secrets = secret_guard.env_values(env)
+    assert secrets == {"GROQ_API_KEY": "abcdefghijklmnop1234"}
+    hits = secret_guard.findings({"a.py": ["k = 'abcdefghijklmnop1234'"], ".env.example": ["abcdefghijklmnop1234"],
+                                  "b.md": ["gsk_" + "x" * 24]}, secrets)  # fmt: skip
+    assert hits == ["a.py contains the value of GROQ_API_KEY from .env", "b.md contains a Groq key"]
+    assert secret_guard.GIT_WRITE.search('git -C "x y" commit -m "m"')
+    assert not secret_guard.GIT_WRITE.search("git reset HEAD .env; echo commit")
+
+
+def test_hook_tests_finds_the_covering_test_files():
+    names = {p.name for p in hook_tests.related_tests(hook_tests.ROOT / "pipeline" / "coldspots.py")}
+    assert "test_coldspots.py" in names
+    assert hook_tests.related_tests(hook_tests.ROOT / "tests" / "test_kiro_tools.py")[0].name == "test_kiro_tools.py"
+    assert "test_kiro_tools.py" in {p.name for p in hook_tests.related_tests(hook_tests.ROOT / "scripts" / "vf_mcp.py")}
+
+
+def test_mcp_server_lists_and_calls_tools(tmp_path, monkeypatch):
+    init = vf_mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert init["result"]["serverInfo"]["name"] == "videofactory"
+    assert vf_mcp.handle({"jsonrpc": "2.0", "method": "notifications/initialized"}) is None
+    names = {t["name"] for t in vf_mcp.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]}
+    assert {"vault_search", "series_memory", "coldspots", "check_assets", "probe_video"} <= names
+    styles = vf_mcp.handle({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "list_styles"}})
+    assert json.loads(styles["result"]["content"][0]["text"])["lemo_shadow_puppet"]["engine"] == "lemo_opuscar"
+
+    import common
+
+    _project(tmp_path, [{"id": "a", "license_code": "unknown"}], [{"asset": "a"}])
+    monkeypatch.setattr(common, "PROJECTS", tmp_path)
+    got = vf_mcp.handle({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                         "params": {"name": "check_assets", "arguments": {"slug": "p"}}})  # fmt: skip
+    assert "licence unknown is refused" in got["result"]["content"][0]["text"]
+    bad = vf_mcp.handle({"jsonrpc": "2.0", "id": 5, "method": "tools/call",
+                         "params": {"name": "check_assets", "arguments": {"slug": "../x"}}})  # fmt: skip
+    assert bad["result"]["isError"]
+    assert vf_mcp.handle({"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "rm"}})["error"]
