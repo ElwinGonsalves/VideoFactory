@@ -83,3 +83,5 @@ projects/*/.coldspots/
 projects/edit-flow-*/
 # Series planner job output (proposals, suggested concept maps), rewritten on every run
 data/series/
+# Browser test projects (scripts/coldspot_check.py)
+projects/coldspot-check-*/
