@@ -286,6 +286,21 @@ def test_plan_filters_the_model(gt: str) -> None:
     assert got[0]["source"] == "path" and "learning path" in notes[0]
 
 
+def test_plan_keeps_a_concept_with_its_prerequisite_in_one_episode(gt: str) -> None:
+    from series import planner
+
+    stub = Stub({"episodes": [
+        {"title": "Dominant first", "brief": "b", "concepts": ["dominant-strategy", "payoff-matrix"]},  # wrong order
+        {"title": "Tables to strategy", "brief": "b", "concepts": ["payoff-matrix", "dominant-strategy"]},
+        {"title": "The stable square", "brief": "Nash", "concepts": ["nash-equilibrium"]},
+    ]})  # fmt: skip
+    got = planner.plan(gt, 2, provider=stub, notes=[])
+    assert [(p["title"], p["concepts"]) for p in got] == [
+        ("Tables to strategy", ["payoff-matrix", "dominant-strategy"]),
+        ("The stable square", ["nash-equilibrium"]),
+    ]
+
+
 def test_plan_with_no_concepts_and_suggest(gt: str) -> None:
     from series import planner
 

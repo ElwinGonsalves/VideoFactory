@@ -162,7 +162,9 @@ def plan(series_id: str, count: int, provider: Provider | None = None, use_llm: 
         ids = [str(c) for c in item.get("concepts") or [] if isinstance(c, str)][:2]
         if not title:
             continue
-        if any(c not in by_id or c in sim or not all(p in sim for p in by_id[c]["prereqs"]) for c in ids):
+        # a concept may build on the one taught just before it in the same episode ("one or two per episode")
+        if any(c not in by_id or c in sim or c in ids[:i] or not all(p in sim or p in ids[:i] for p in by_id[c]["prereqs"])
+               for i, c in enumerate(ids)):  # fmt: skip
             notes.append(f"dropped “{title}”: a concept is unknown, already covered or not ready yet")
             continue
         if concepts and not ids and cm.frontier(concepts, sim):
