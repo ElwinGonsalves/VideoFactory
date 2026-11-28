@@ -110,7 +110,7 @@ def main() -> int:
         for p in clone.rglob("*"):
             with contextlib.suppress(OSError):
                 p.chmod(0o700)
-    (LIB / "manifest.json").write_text(json.dumps({"tracks": tracks}, indent=2), encoding="utf-8")
+    (LIB / "manifest.json").write_text(json.dumps({"tracks": tracks}, indent=2), encoding="utf-8", newline="\n")
     print(f"seeded {len(tracks)} tracks into {LIB}")
     return 0
 
