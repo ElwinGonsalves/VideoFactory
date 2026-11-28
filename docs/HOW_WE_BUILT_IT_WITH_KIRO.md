@@ -10,6 +10,19 @@ VideoFactory started as a single-engine Shorts renderer. For Kiroween it grew fi
 
 Kiro did the building. This page shows how, with the files you can open in the repo.
 
+## Answers to the judging questions
+Short, honest answers in the judges' order. The sections below hold the evidence.
+
+1. **IDE, CLI, Web, Crew.** Only the Kiro IDE (agent workflows, specs, hooks, steering, MCP). The Kiro CLI, Kiro Web and Kiro Crew were not used. You asked for a Kiro CLI install to skip permission prompts. It was not done, and nothing was installed for it (see `.agents/tasks/kiroween/final-report.md`, not tracked). So there is no IDE-versus-CLI comparison to give.
+2. **Custom agents.** There is no `.kiro/agents/` folder. What we used were workflow agents in the IDE: a planner, coder sessions and a reviewer. Lanes A to C ran in parallel in separate git worktrees, then D and E, then F. A reviewer step wrote `feat-<lane>-review.json` for each of foundation and A to F; all ended `APPROVED`, several after a second pass. See "The strategy" below. The submission-prep run used the same pattern (FEAT-001 to FEAT-006).
+3. **Agent hooks.** Seven v1 hooks in `.kiro/hooks/` (table below). `scripts/hook_run.mjs` lets command hooks find Python from a fresh clone or a worktree. We tested the hook scripts by hand and in `tests/test_kiro_tools.py`. We did not observe the hooks firing inside the IDE during this build.
+4. **Spec-driven development vs vibe coding.** 9 specs with numbered requirements and acceptance criteria, tasks that cite them, and a `spec-task-gate` hook. Designs were edited when code had to differ. Vibe coding was used for quick UI tweaks and small fixes, not for the five features. We have no controlled comparison.
+5. **Steering.** 8 files with three inclusion modes (always, file match, manual). The one that mattered most was `haunt-safety.md`, scoped to `frontend/**`: it keeps a request like "make the effect scarier" inside the flash limit and the off switches. `tech.md` (exact Windows commands, port and one-heavy-run rules) saved the most repeated mistakes.
+6. **MCP.** `scripts/vf_mcp.py` (7 read-only tools) and handanim, configured in `.kiro/settings/mcp.example.json`. The agent could look up series memory, vault records, cold spots and ffprobe output without a server or browser. We tested the server by hand over stdio. Loading it inside the IDE was not verified.
+7. **Property-based testing.** `tests/test_properties.py` (hypothesis, 27 tests across 7 properties): the length fitter never exceeds the limit when the uncut estimate fits and keeps line order; a Cold Spot fix then Undo restores the file byte for byte; the licence gate never admits unknown, ND or unlisted licences; series numbers stay stable; `split_narration` keeps every word. Result: no counterexample found, so PBT caught no bug here. It guards the invariants against future changes.
+8. **Kiro powers.** None used. There is no powers folder and no `skills-lock.json`. The packs under `.agent/skills/` are third-party agent skills for the app's own agents (installed by `scripts/install_skills.py`), not Kiro powers. Third-party tools used outside Kiro are listed in [CREDITS.md](../CREDITS.md).
+
+**Category.** We recommend **Frankenstein** (9 engines, Lemo-Opuscar, 10 public sources and several LLM providers behind one licence gate and one router). **Costume Contest** is the alternative, for the Halloween UI and its safety switches. One category is entered.
 ## The strategy: specs as contracts, lanes in parallel, a reviewer that says no
 
 | Wave | What | How Kiro ran it |
@@ -122,18 +135,13 @@ The Boneyard combines:
 
 All of them sit behind one licence gate (`common/assets.license_allowed`). Every record carries its licence code, author and landing page. Credits end up on the scene, on an end card, and in the upload description. Data scenes cite the indicator. The 12 Lemo-Opuscar film looks are our own code on top of Lemo-Opuscar's MIT renderer, credited wherever they appear.
 
-## The pitch Short was made by the product
-
-`output/videofactory-pitch/videofactory-pitch.mp4`: 58.8 s, 1080x1920, H.264 + AAC, style `lemo_shadow_puppet`. It was made like this:
-
-1. The narration went in through the Laboratory's **From Script** path (`POST /api/projects/write`, mode `script`).
-2. Four weak visuals were swapped on the Operating Table (`PUT /api/projects/videofactory-pitch`). The model had turned drawing cues into on-screen list items.
-3. It was rendered with `POST /api/projects/videofactory-pitch/render` and checked with ffprobe and a contact sheet.
-
-The recipe is the `pitch-playbook` steering file, and the narration and shot list are in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+## The pitch video was made by the product
+- 16:9 trailer: slug `videofactory-pitch-yt`, style `news_breakdown`, 1920x1080, h264 + aac, 150.57 s. ffprobe and a full decode were clean (commit 51ae56c).
+- It went in through `POST /api/projects/write` (mode `script`), then `PUT /api/projects/videofactory-pitch-yt`, then `/render`. Clips are app renders and screen captures from `scripts/pitch_capture.py`. The music bed was synthesised with ffmpeg and the voice is Edge-TTS.
+- The MP4 is in `output/`, which is gitignored, so it is not in the repo. Upload it to YouTube yourself. Narration and recipe: [PITCH_SCRIPT.md](PITCH_SCRIPT.md).
+- The earlier 58.8 s vertical Short (`videofactory-pitch`) is separate.
 
 ## Numbers
-
-- More than 50 commits on `integration` since the first spec commit (49a7257), each recording the checks it ran.
-- 301 pytest tests, plus the browser checks `series_check.py`, `coldspot_check.py`, `edit_flow_check.py`, `vault_flow_check.py`, `nav_check.py` and `ui_audit.py`. The browser checks run with effects on and with `vf-calm=1`; `ui_audit.py` reported 61 of 61 views clean.
-- `scripts/e2e_check.py` drives the full flow through the real API, LLM, vault and renderer, and ffprobes the MP4.
+- 182 commits on `integration`, each recording the checks it ran.
+- 343 pytest tests passed at the last recorded run (commit 51ae56c), including the 27 property-based tests. Browser checks: `series_check.py`, `coldspot_check.py`, `edit_flow_check.py`, `vault_flow_check.py`, `nav_check.py`, `ui_audit.py` (61 of 61 views clean at the earlier run), with effects on and with `vf-calm=1`. These were not re-run for this docs change.
+- `scripts/e2e_check.py` drives the full flow through the real API and ffprobes the MP4.
