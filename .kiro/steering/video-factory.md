@@ -36,7 +36,7 @@
 - Language model: `python -m llm.cli write-script --prompt "..."`, `python -m llm.cli metadata --slug <slug>`. Provider and keys live in Settings (`.env`, `config/settings.json`); never print or commit keys.
 - Every script lists numeric claims in `facts_to_verify`; tell the user to check them before publishing.
 - Uploads: YouTube defaults to unlisted; daily caps are enforced for every path. Never upload without the user asking.
-- handanim MCP server (`.kiro/settings/mcp.json`) gives direct whiteboard-scene tools.
+- MCP servers (`.kiro/settings/mcp.json`, copy `mcp.example.json`): `videofactory` (`scripts/vf_mcp.py`, read-only: styles, Boneyard and data search with licences, series memory, Ghost Critic report, asset check, ffprobe of a render) and handanim (whiteboard-scene tools). Use `series_memory` before writing an episode and `coldspots` + `check_assets` before a render.
 
 ## Debugging
 - Health check: `python scripts/doctor.py`. End-to-end check: `python scripts/smoke_test.py`.
