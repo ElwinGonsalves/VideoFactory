@@ -1,7 +1,7 @@
 {
-  "enabled": true,
+  "enabled": false,
   "name": "UI audit after frontend edits",
-  "description": "After a change under frontend/src, rebuild the studio UI and run the 4-viewport Playwright audit on port 8766.",
+  "description": "Legacy IDE 0.x hook, disabled: superseded by studio-ui-review.json. After a change under frontend/src, rebuild the studio UI and run the 4-viewport Playwright audit on port 8766.",
   "version": "1",
   "when": {
     "type": "fileEdited",

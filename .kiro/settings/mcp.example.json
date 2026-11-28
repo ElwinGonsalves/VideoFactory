@@ -1,15 +1,16 @@
 {
-    "mcpServers":  {
-                       "handanim":  {
-                                        "args":  [
-                                                     "-m",
-                                                     "aianim.mcp_server"
-                                                 ],
-                                        "command":  "\u003cabsolute path to video-factory\u003e/.venv/Scripts/python.exe",
-                                        "autoApprove":  [
-
-                                                        ],
-                                        "disabled":  false
-                                    }
-                   }
+  "mcpServers": {
+    "videofactory": {
+      "command": "<absolute path to video-factory>/.venv/Scripts/python.exe",
+      "args": ["<absolute path to video-factory>/scripts/vf_mcp.py"],
+      "autoApprove": ["list_styles", "vault_search", "data_search", "series_memory", "coldspots", "check_assets", "probe_video"],
+      "disabled": false
+    },
+    "handanim": {
+      "command": "<absolute path to video-factory>/.venv/Scripts/python.exe",
+      "args": ["-m", "aianim.mcp_server"],
+      "autoApprove": [],
+      "disabled": false
+    }
+  }
 }

@@ -1,7 +1,7 @@
 {
-  "enabled": true,
+  "enabled": false,
   "name": "Lint and test Python on save",
-  "description": "When a pipeline, UI server or scheduler Python file is saved, run ruff and the matching tests.",
+  "description": "Legacy IDE 0.x hook, disabled: superseded by tests-on-save.json. When a pipeline, UI server or scheduler Python file is saved, run ruff and the matching tests.",
   "version": "1",
   "when": {
     "type": "fileEdited",

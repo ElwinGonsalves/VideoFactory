@@ -1,7 +1,7 @@
 {
-  "enabled": true,
+  "enabled": false,
   "name": "Impeccable design detector",
-  "description": "Kiro's stand-in for Impeccable's per-edit design hook (Kiro is not one of its supported harnesses): scan each edited UI file with the Impeccable detector and fix real findings.",
+  "description": "Legacy IDE 0.x hook, disabled: superseded by studio-ui-review.json. Kiro's stand-in for Impeccable's per-edit design hook (Kiro is not one of its supported harnesses): scan each edited UI file with the Impeccable detector and fix real findings.",
   "version": "1",
   "when": {
     "type": "fileEdited",

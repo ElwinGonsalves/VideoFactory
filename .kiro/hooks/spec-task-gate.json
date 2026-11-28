@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "spec-task-gate",
+      "description": "After a spec task finishes, prove it before ticking it: lint, tests, type check, and the acceptance criteria the task names.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task just finished. Before you mark it [x] in its tasks.md: run `.venv\\Scripts\\ruff.exe check .` and `.venv\\Scripts\\python.exe -m pytest -q`; if frontend/ changed, run `npm run build` in frontend/ (tsc first). Re-read the requirement and acceptance-criteria numbers the task cites in requirements.md and say which check covers each one. If the task changes what the design says, update design.md in the same commit. Commit atomically with a conventional message that records the commands you ran and their results. Never commit .env, .kiro/settings/mcp.json or rendered MP4s."
+      }
+    }
+  ]
+}

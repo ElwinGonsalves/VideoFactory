@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "haunt-safety",
+      "description": "When the Halloween effects or their rules change, re-run the safety checks: at most 3 flashes per second, no red flashes, rare silent scares, the off switch and reduced motion (frontend/scripts/haunt-rules.check.ts).",
+      "trigger": "PostFileSave",
+      "matcher": "frontend[\\\\/]src[\\\\/](lib[\\\\/]haunt-rules\\.ts|components[\\\\/]Haunt\\.tsx)$",
+      "action": { "type": "command", "command": "node --no-warnings --experimental-strip-types frontend/scripts/haunt-rules.check.ts" },
+      "timeout": 60
+    }
+  ]
+}

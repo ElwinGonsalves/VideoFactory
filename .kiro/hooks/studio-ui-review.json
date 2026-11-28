@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "impeccable-design-detector",
+      "description": "v1 form of the legacy impeccable-design-detector.kiro.hook: scan each edited UI file with the Impeccable detector and fix real findings.",
+      "trigger": "PostFileSave",
+      "matcher": "frontend[\\\\/](src[\\\\/].*\\.(tsx|ts|css)|index\\.html)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A UI file changed. Run the Impeccable detector on just that file: `& \"..\\.agents\\skills\\impeccable\\scripts\\impeccable.cmd\" detect --json <edited file>` from the video-factory folder. Real design problems (contrast, overflow, broken images, gradient text, drift from DESIGN.md): fix them. A confident false positive: add the narrowest exception with `impeccable hooks ignore-value <rule> <value> --reason \"<who decided: evidence>\"` and say so. Unsure: leave it and say why in one line. Effects that DESIGN.md sanctions (the Haunting section: decorative, aria-hidden, reduced-motion safe) are not findings."
+      }
+    },
+    {
+      "name": "ui-audit-after-frontend-edit",
+      "description": "v1 form of the legacy ui-audit-after-frontend-edit.kiro.hook: rebuild the studio UI and run the 4-viewport Playwright audit on a test port.",
+      "trigger": "PostFileSave",
+      "matcher": "frontend[\\\\/]src[\\\\/].*\\.(tsx|ts|css)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A studio UI file changed. Run `npm run build` in frontend/. If a test server is running on a test port (8766 or 8780+, never 8765), run `.venv\\Scripts\\python.exe scripts\\ui_audit.py --url http://127.0.0.1:<port>` and report any FAIL lines (overflow, clipped text, contrast, console or network errors). Browser runs go one at a time. Open the screenshots for the changed page in ui/logs/ui_audit/ and fix defects before continuing. Follow .kiro/steering/studio-ui.md, .kiro/steering/haunt-safety.md and DESIGN.md."
+      }
+    }
+  ]
+}
