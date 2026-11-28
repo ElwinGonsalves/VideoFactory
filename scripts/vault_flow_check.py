@@ -1,7 +1,7 @@
 """Browser test for the Boneyard's main flow, run with Halloween effects on and off (vf-calm=1).
     python scripts/vault_flow_check.py --url http://127.0.0.1:8783 [--project concept-001]
 For each mode it opens #/assets, searches "chess" (Images), checks every result shows a licence badge and a
-source label, turns the commercial-safe switch off and searches again, picks the first result into the
+source label, turns the commercial-safe switch off, searches "board game" and picks a non-commercial result, turns it back on, picks the first result into the
 project, and checks the credits preview lists it. Effects on must show the fog layer; calm must not.
 It uses the live public APIs (a few requests, then the 24 h cache). Exit code 1 on any failure.
 Never point it at port 8765.
@@ -62,17 +62,27 @@ def run_mode(browser, url: str, project: str, calm: bool) -> list[str]:  # noqa:
             problems.append("commercial-safe is not on by default")
         switch.click()
         expect(switch).to_have_attribute("aria-checked", "false")
+        boneyard.get_by_label("Search public media").fill("board game")  # live: its first page has NC images
         boneyard.get_by_role("button", name="Search", exact=True).click()
         expect(results.first).to_be_visible(timeout=45_000)
         page.wait_for_timeout(500)
-        switch.click()  # back to commercial-safe before picking
+        nc = results.filter(has_text="Non-commercial")
+        if nc.count() == 0:
+            problems.append("switch off but no non-commercial result to pick")
+        else:  # with the switch off an NC pick must succeed (review B1)
+            nc.first.get_by_role("button", name=re.compile("^Use ")).click()
+            buried = page.get_by_text(re.compile(f"Buried .* in {re.escape(project)}"))
+            expect(buried.last).to_be_visible(timeout=120_000)
+        switch.click()  # back to commercial-safe for the main pick
+        boneyard.get_by_label("Search public media").fill("chess")
         boneyard.get_by_role("button", name="Search", exact=True).click()
         expect(results.first).to_be_visible(timeout=45_000)
         page.wait_for_timeout(500)
 
         title = results.first.locator("p").first.inner_text()
         results.first.get_by_role("button", name=re.compile("^Use ")).click()
-        expect(page.get_by_text(re.compile(f"Buried .* in {re.escape(project)}"))).to_be_visible(timeout=120_000)
+        buried = page.get_by_text(re.compile(f"Buried .*{re.escape(title.strip()[:30])}.* in {re.escape(project)}"))
+        expect(buried.last).to_be_visible(timeout=120_000)
         credits = page.get_by_test_id("credits-preview")
         expect(credits).to_be_visible(timeout=15_000)
         desc = credits.get_by_label("Video description").input_value()
