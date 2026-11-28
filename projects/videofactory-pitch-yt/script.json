@@ -1,0 +1,626 @@
+{
+  "title": "VideoFactory: the whole studio in under three minutes",
+  "cover_text": "Haunted Video Factory",
+  "description": "",
+  "style": "news_breakdown",
+  "aspect_ratio": "16:9",
+  "music_mood": "dramatic",
+  "voice": {
+    "engine": "edge-tts",
+    "voice": "en-US-AndrewNeural",
+    "rate": "+5%"
+  },
+  "scenes": [
+    {
+      "narration": "This trailer was written, voiced, cut and rendered by the app you are about to see.",
+      "visual": {
+        "type": "video",
+        "trim_start": 0,
+        "src": "assets/videofactory-pitch-yt/media/clip-puppet-a.mp4"
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "Meet VideoFactory: one haunted studio that turns an idea into a finished video.",
+      "visual": {
+        "type": "flow",
+        "heading": "One studio",
+        "icon": "factory",
+        "items": [
+          "idea",
+          "script",
+          "voice",
+          "render"
+        ]
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "Create starts with a topic. Type an idea, or paste your own script.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "left",
+        "src": "assets/videofactory-pitch-yt/media/shot-create.png"
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "Pick a look from the style picker, from clean explainers to woodcut and newsreel.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "right",
+        "src": "assets/videofactory-pitch-yt/media/shot-style.png"
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "Found a video you love? Paste its link, and the Séance learns its style.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "in",
+        "src": "assets/videofactory-pitch-yt/media/shot-seance.png"
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "It reads pacing, captions and structure into a Style Blueprint you can reuse.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Style Blueprint",
+        "icon": "book-open",
+        "items": [
+          "pacing",
+          "captions",
+          "structure",
+          "reuse"
+        ]
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "Batch turns a spreadsheet into videos, and checks every row before anything renders.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "left",
+        "src": "assets/videofactory-pitch-yt/media/shot-batch.png"
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "The Schedule is the Witching Hour: pre-flight checks, then staggered uploads.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "right",
+        "src": "assets/videofactory-pitch-yt/media/shot-schedule.png"
+      },
+      "beat": "what_happened"
+    },
+    {
+      "narration": "Everything lands in Dracula's Vault, with a phone preview, quality frames and metadata.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "in",
+        "src": "assets/videofactory-pitch-yt/media/shot-library.png"
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "The Grimoire plans whole series, with a bible, a concept map and continuity between episodes.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "out",
+        "src": "assets/videofactory-pitch-yt/media/shot-series.png"
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "Episode two remembers episode one, so your whole channel stays coherent.",
+      "visual": {
+        "type": "timeline",
+        "heading": "Series memory",
+        "icon": "book-open",
+        "items": [
+          "Ep 1",
+          "Ep 2",
+          "Ep 3"
+        ]
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "Bring your own clips, photos and music to the Stitching Room.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "right",
+        "src": "assets/videofactory-pitch-yt/media/shot-edit.png"
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "A match board pairs each file with a line, and the surgeon's notes explain every cut.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Match board",
+        "icon": "film",
+        "items": [
+          "match",
+          "flag",
+          "cut"
+        ]
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "Nothing changes until you approve it, and every approval comes with an Undo.",
+      "visual": {
+        "type": "flow",
+        "heading": "You decide",
+        "icon": "clock",
+        "items": [
+          "suggest",
+          "approve",
+          "undo"
+        ]
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "Missing a shot? The Boneyard searches public archives and shows each licence badge.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "left",
+        "src": "assets/videofactory-pitch-yt/media/shot-assets.png"
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "Flip the commercial-safe switch, and the credits are written for you.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Licence gate",
+        "icon": "globe",
+        "items": [
+          "badge",
+          "commercial-safe",
+          "auto credits"
+        ]
+      },
+      "beat": "why_it_matters"
+    },
+    {
+      "narration": "Before rendering, the Ghost Critic forecasts where viewers will drop off.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Ghost Critic",
+        "icon": "eye",
+        "items": [
+          "forecast",
+          "cold spots"
+        ]
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "One click fixes a cold spot, and an exact undo puts the file back.",
+      "visual": {
+        "type": "flow",
+        "heading": "Cold Spot",
+        "icon": "eye",
+        "items": [
+          "find",
+          "fix",
+          "undo"
+        ]
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "Nine engines sit behind one button, from Remotion and Manim to hand-drawn whiteboards.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "left",
+        "src": "assets/videofactory-pitch-yt/media/shot-engines.png"
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "Twelve lemo styles add woodcut, newsreel, pixel RPG and shadow puppet looks.",
+      "visual": {
+        "type": "video",
+        "trim_start": 0,
+        "src": "assets/videofactory-pitch-yt/media/clip-puppet-b.mp4"
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "Lemo-Opuscar by Lemomo, LemoLab, is credited on every one of them.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Credit",
+        "icon": "sparkles",
+        "items": [
+          "Lemo-Opuscar by Lemomo (LemoLab)"
+        ]
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "These clips are real app renders, each made in a different style.",
+      "visual": {
+        "type": "video",
+        "trim_start": 0,
+        "src": "assets/videofactory-pitch-yt/media/clip-payoff-a.mp4"
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "The Laboratory's How it's made panel shows which engine and steps made each video.",
+      "visual": {
+        "type": "flow",
+        "heading": "How it's made",
+        "icon": "factory",
+        "items": [
+          "engine",
+          "steps",
+          "files"
+        ]
+      },
+      "beat": "context"
+    },
+    {
+      "narration": "Publishing reaches YouTube, Instagram and TikTok, and defaults to unlisted so nothing goes live by accident.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "right",
+        "src": "assets/videofactory-pitch-yt/media/shot-publish.png"
+      },
+      "beat": "whats_next"
+    },
+    {
+      "narration": "The Halloween interface has bats, lightning and ghosts, but safety comes first.",
+      "visual": {
+        "type": "image",
+        "ken_burns": "in",
+        "src": "assets/videofactory-pitch-yt/media/shot-haunt.png"
+      },
+      "beat": "whats_next"
+    },
+    {
+      "narration": "Flashes are rate-limited, a calm switch turns everything off, and jump scares stay off by default.",
+      "visual": {
+        "type": "flow",
+        "heading": "Safety switches",
+        "icon": "clock",
+        "items": [
+          "flash limit",
+          "calm switch",
+          "reduced motion",
+          "scares off"
+        ]
+      },
+      "beat": "whats_next"
+    },
+    {
+      "narration": "VideoFactory was built with Kiro: specs wrote the plan, and steering set the rules.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Built with Kiro",
+        "icon": "sparkles",
+        "items": [
+          "specs",
+          "steering",
+          "hooks",
+          "MCP"
+        ]
+      },
+      "beat": "whats_next"
+    },
+    {
+      "narration": "Hooks guard secrets and run tests, and property-based tests hunt the edge cases.",
+      "visual": {
+        "type": "flow",
+        "heading": "Kiro workflow",
+        "icon": "sparkles",
+        "items": [
+          "hooks",
+          "property tests",
+          "review loops"
+        ]
+      },
+      "beat": "whats_next"
+    },
+    {
+      "narration": "We stand on open source: Remotion, FFmpeg, Edge-TTS, Manim, handanim and many more.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Credits",
+        "icon": "heart",
+        "items": [
+          "Remotion",
+          "FFmpeg",
+          "Edge-TTS",
+          "faster-whisper",
+          "Manim",
+          "handanim",
+          "Explainroo",
+          "OpenMontage"
+        ]
+      },
+      "beat": "whats_next"
+    },
+    {
+      "narration": "Every project is listed in CREDITS.md. VideoFactory: stitch your next video tonight.",
+      "visual": {
+        "type": "diagram",
+        "heading": "Credits",
+        "icon": "heart",
+        "items": [
+          "Lemo-Opuscar by Lemomo (LemoLab)",
+          "PySceneDetect",
+          "yt-dlp",
+          "Playwright",
+          "FastAPI",
+          "React",
+          "Kokoro",
+          "Full list: CREDITS.md"
+        ]
+      },
+      "beat": "whats_next"
+    }
+  ],
+  "input_mode": "script",
+  "template": "vox",
+  "grounded": false,
+  "sources": [],
+  "claims": [],
+  "facts_to_verify": [],
+  "platforms": [
+    "youtube"
+  ],
+  "language": "english",
+  "music": {
+    "file": "projects/videofactory-pitch-yt/uploads/music/own-bed.wav",
+    "volume": 0.18
+  },
+  "assets": [
+    {
+      "id": "videofactory-pitch-yt-clip-puppet-a",
+      "kind": "video",
+      "origin": "upload",
+      "source": "upload",
+      "title": "clip-puppet-a",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "video",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "clip-puppet-a by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-create",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-create",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-create by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-style",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-style",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-style by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-seance",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-seance",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-seance by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-batch",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-batch",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-batch by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-schedule",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-schedule",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-schedule by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-library",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-library",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-library by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-series",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-series",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-series by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-edit",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-edit",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-edit by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-assets",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-assets",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-assets by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-engines",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-engines",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-engines by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-clip-puppet-b",
+      "kind": "video",
+      "origin": "upload",
+      "source": "upload",
+      "title": "clip-puppet-b",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "video",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "clip-puppet-b by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-clip-payoff-a",
+      "kind": "video",
+      "origin": "upload",
+      "source": "upload",
+      "title": "clip-payoff-a",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "video",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "clip-payoff-a by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-publish",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-publish",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-publish by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-shot-haunt",
+      "kind": "image",
+      "origin": "upload",
+      "source": "upload",
+      "title": "shot-haunt",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "type": "image",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "shot-haunt by VideoFactory"
+    },
+    {
+      "id": "videofactory-pitch-yt-own-bed",
+      "kind": "audio",
+      "origin": "upload",
+      "source": "upload",
+      "title": "own-bed",
+      "author": "VideoFactory",
+      "license_code": "user-owned",
+      "commercial_ok": true,
+      "attribution_required": false,
+      "license": "Your own asset",
+      "fetched_at": "2026-11-28T21:16:26+00:00",
+      "credit": "own-bed by VideoFactory"
+    }
+  ]
+}
