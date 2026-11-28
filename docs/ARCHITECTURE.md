@@ -185,6 +185,28 @@ A planning layer on the series tables. It renders and schedules nothing itself: 
 - **Batch hook-up**: a row with `series = <id>:<n>` uses the bible's style, aspect, mood, voice, language and length (minus the continuity seconds), the episode brief, and the continuity scenes; after `script.json` is written the episode log is filled (a log failure prints `[batch] series log: ...` and the row still succeeds). The Grimoire's hand-off builds such rows and calls `batch_run`, so validation, upload times and the job are the same as a spreadsheet's.
 - `ui/routes_series.py` serves `/api/series`; `pages/Series.tsx` and `components/series/*` are the UI. `scripts/series_check.py` walks the main flow in a browser with effects on and calm.
 
+## Cold Spot detector (the Ghost Critic, Kiro spec `cold-spot-detector`)
+
+A check before rendering that marks where viewers are likely to drop off, with one-click fixes.
+
+**Honesty note.** This is a heuristic forecast from `script.json` and its timing. It is not real viewer data, and the UI and the API say so every time (`disclaimer`). Each message quotes the measured value and the threshold. The 0-100 "warmth" score (`100 - 12 x frozen - 5 x chilly`) only sums up the spots; it is not a retention number. The check never blocks the Render lever.
+
+- `pipeline/coldspots.py` is pure: `check(script, timing)` and `apply_fix(script, spot, fix)` do no I/O, no network and no language-model calls. A 40-scene check takes well under 300 ms.
+- **Timing.** `assets/timing.json` counts as measured when it is newer than `script.json` and has the same number of scenes, or one more for make_video's credits card. Otherwise each scene is estimated: words / (2.6 x (1 + voice rate)), at least 1 s when there is narration, then `max(that, hold_sec)`, plus a 0.25 s gap. The report says which one it used.
+- **Exclusions.** Credits scenes are never flagged. Intro and outro scenes are checked only for text_heavy. An image without `src` counts as a photo, because make_video fetches one.
+
+| Rule | Fires when | Severity | Fixes |
+| --- | --- | --- | --- |
+| `slow_hook` | the hook (first `beat: hook` scene, else scene 1) opens with a filler ("in this video", "hey guys", "welcome", "today we", "let's talk about", "so,"; English only); the first sentence is over 14 words; there is no cover line; scene 1 is text-first and over 3.5 s | frozen for a filler, else chilly | `drop_filler` (only if 3+ words remain), `set_cover`, `make_concrete` |
+| `long_scene` | over the type's limit: text-first 6 s, image 5 s, video 7 s, other 8 s; or over 2x the median scene (median of 2 s or more) | frozen at 1.5x the limit | `split_scene` (8+ words), `trim_hold` |
+| `text_heavy` | heading + text + label over 12 words; over 4 bullets; over 18 bullet words; over 3 on-screen words per second | frozen when 2 limits are broken | `cut_text` |
+| `low_motion` | a still (headline, bullets, quote, image with `ken_burns: none`, clip with `motion` under 0.08, without `punch_in`) over 4 s | frozen over 7 s | `make_concrete`, `add_motion` (Remotion and OpenMontage only) |
+| `pacing_dip` | words per second under 0.65x the median (scenes of 3+ words, 4+ such scenes), or more than 1.5 s without voice | frozen under 0.45x | `split_scene`, `trim_hold` |
+
+- **Fixes** are deterministic. `split_scene` cuts at the sentence boundary nearest the middle (else a clause, else the middle word) and keeps every word. The second half reuses a clip (with `trim_start` moved on), flips a photo's Ken Burns direction, or gets a concrete visual from `ensure_concrete`. `trim_hold` lowers `hold_sec` to the limit. `cut_text` keeps 3 bullets of at most 6 words, a 6-word heading and a 4-word label. `add_motion` sets `ken_burns: "in"` on a photo, or else `punch_in: true`. `SceneView` then scales the scene from 0.98 to 1.00 over 0.4 s, then to 1.06 by the end; `ensure_concrete` keeps the flag. `drop_filler` and `split_scene` change the narration, and the UI says so.
+- **API** (`ui/routes_coldspots.py`): `GET /api/coldspots/<slug>` returns the report. `POST .../fix {spot_id, fix}` re-checks first and answers 409 when that spot or fix no longer exists, or while a job for the slug is running. `POST .../undo` returns 404 when there is nothing to undo. Before each fix, the exact bytes of `script.json` go to `projects/<slug>/.coldspots/undo-<n>.json` (10 slots, the oldest reused, order in `stack.json`; gitignored). Undo is byte-equal and deletes nothing. `script.json` is written through a temp file and `safe_replace`; a locked file gives 503.
+- **UI** (`components/ColdSpots.tsx`): on the Operating Table under the scenes, with the spot count beside the Render lever, and in the Stitching Room step 5 after a stitch. With effects off, the frost is a static hatch with a text label. The frost shimmer and the ghost's single 2 s shiver run only with effects on and motion allowed. Fixes wait while the editor has unsaved edits. `scripts/coldspot_check.py` tests the check, one fix, Undo and the enabled lever, with effects on and calm.
+
 ## JSON / YAML contracts
 
 ### `projects/<slug>/script.json`

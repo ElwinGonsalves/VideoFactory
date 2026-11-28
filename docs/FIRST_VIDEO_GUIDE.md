@@ -94,6 +94,12 @@ Terminal: `python -m editor.cli plan <slug> [--no-llm]`, `python -m editor.cli b
 4. Tick the planned episodes and choose **Write scripts**, **Write and render**, or **Write, render and schedule** (first upload, gap, platforms). This is one Batch job; follow it on the Batch page. Each script gets its episode number in the title, a "Previously" line, a "Next time" line, and fills in its own log.
 5. **Episodes**: the log (hook, key terms, status). Add views, likes and average view % by hand, link a project you made elsewhere, or attach a real-number chart to a planned episode.
 
+**Check for cold spots.** Before you pull the Render lever, read the **Ghost Critic** panel under the scenes on the Operating Table. The same panel appears in the Stitching Room after Stitch. It marks the places on a timeline where viewers are likely to drop off: a slow hook, a scene that runs too long, too much text, a still picture, a pacing dip. Each spot says why, with the numbers ("Scene 4 holds a headline for 10.3 s; text-only scenes over 6 s lose viewers").
+- Click a fix to apply it. **Split into two scenes** and **Cut the filler opening** change the narration, so read the new lines before you render.
+- **Undo last fix** puts `script.json` back exactly as it was.
+- Save your own edits first: the fixes wait while there are unsaved changes.
+- The panel is a forecast from fixed rules, not real viewer data, and it never stops you rendering. The timing is *estimated* from word counts until a render measures the voice.
+
 Terminal equivalents: `python -m llm.cli write-script --prompt "..."`, `python -m llm.cli write-script --mode script --text-file my.txt --title "..."`, `python analyzer\analyze_reference.py analyze <url> --style my_style`.
 
 ## 6. One-time login for uploads
