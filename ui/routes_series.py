@@ -228,8 +228,12 @@ def plan(series_id: str, body: dict[str, Any] = Body(default={})) -> dict[str, A
 
 @router.get("/{series_id}/proposals")
 def proposals(series_id: str) -> dict[str, Any]:
+    """The last plan; an empty one (not a 404) before the first run, so the page loads without a failed request."""
     sid = _sid(series_id)
-    saved = _saved(sid, "proposals.json")
+    path = cli.out_dir(sid) / "proposals.json"
+    if not path.exists():
+        return {"created_at": None, "basis": "", "proposals": [], "notes": [], "stale": False}
+    saved = read_json(path)
     return {**saved, "stale": saved.get("basis") != planner.basis(_call(store.list_episodes, sid))}
 
 
@@ -293,8 +297,10 @@ def handoff(series_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
              "language": bible["language"], "length": str(bible["length_sec"]),
              "platforms": ",".join(platforms or bible["platforms"]), "auto_publish": "yes" if mode == "schedule" else "no",
              "schedule_at": "", "series": f"{sid}:{ep['number']}"} for ep in todo]  # fmt: skip
-    bad = [f"episode {ep['number']}: {'; '.join(r['errors'])}" for ep, r in zip(todo, server._batch_results(rows),
-                                                                                  strict=True) if not r["ok"]]  # fmt: skip
+    checked = server._batch_results(rows)
+    bad = [
+        f"episode {ep['number']}: {'; '.join(r['errors'])}" for ep, r in zip(todo, checked, strict=True) if not r["ok"]
+    ]
     if bad:
         raise HTTPException(400, " | ".join(bad))
     job = server.batch_run({"mode": "scripts" if mode == "scripts" else "render", "raw": rows,
@@ -302,4 +308,6 @@ def handoff(series_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     skipped = (
         f"episode {', '.join(map(str, written))} already written: render them on the Operating Table" if written else ""
     )
-    return {**job, "rows": [r["series"] for r in rows], "skipped": skipped}
+    # raw + results let the Batch page show this run's progress exactly like a spreadsheet run
+    return {**job, "rows": [r["series"] for r in rows], "skipped": skipped, "raw": rows, "results": checked,
+            "mode": "scripts" if mode == "scripts" else "render"}  # fmt: skip

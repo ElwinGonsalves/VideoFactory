@@ -425,7 +425,7 @@ def test_api_flow(api, tmp_path) -> None:
         "--no-llm",
     ]
     assert api.post(f"/api/series/{sid}/plan", json={"count": 11}).status_code == 400
-    assert api.get(f"/api/series/{sid}/proposals").status_code == 404
+    assert api.get(f"/api/series/{sid}/proposals").json()["proposals"] == []
     assert api.post(f"/api/series/{sid}/proposals/accept", json={"ids": ["p1"]}).status_code == 409
     cli.main(["plan", sid, "--count", "2", "--no-llm"])
     props = api.get(f"/api/series/{sid}/proposals").json()

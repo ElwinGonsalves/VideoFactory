@@ -80,3 +80,5 @@ vault/cache/
 projects/*/uploads/
 # Browser test projects (scripts/edit_flow_check.py)
 projects/edit-flow-*/
+# Series planner job output (proposals, suggested concept maps), rewritten on every run
+data/series/
