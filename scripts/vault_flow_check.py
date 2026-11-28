@@ -10,6 +10,7 @@ Never point it at port 8765.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import re
 import sys
 import time
@@ -64,9 +65,9 @@ def run_mode(browser, url: str, project: str, calm: bool) -> list[str]:  # noqa:
         expect(switch).to_have_attribute("aria-checked", "false")
         boneyard.get_by_label("Search public media").fill("board game")  # live: its first page has NC images
         boneyard.get_by_role("button", name="Search", exact=True).click()
-        expect(results.first).to_be_visible(timeout=45_000)
-        page.wait_for_timeout(500)
         nc = results.filter(has_text="Non-commercial")
+        with contextlib.suppress(PwError):  # old "chess" cards stay until the cold live search answers
+            nc.first.wait_for(timeout=45_000)
         if nc.count() == 0:
             problems.append("switch off but no non-commercial result to pick")
         else:  # with the switch off an NC pick must succeed (review B1)
