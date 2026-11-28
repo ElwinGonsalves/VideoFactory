@@ -5,7 +5,7 @@ import {Badge, Button, Check, EmptyState, Field, Input, LinkButton, Notice, Pane
 import {api, fileUrl, withToken, type Job, type LibraryItem, type LibraryPage, type Onboarding} from '../lib/api';
 import {fmtDate, fmtNumber, safeHref} from '../lib/format';
 import {useHaunted} from '../components/Haunt';
-import {currentPage, href, navigate, useApi, useMedia, useRoute} from '../lib/hooks';
+import {currentPage, href, navigate, useApi, useDemoMode, useMedia, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
 import {styleCredit, styleInfo} from '../lib/styles';
 
@@ -203,6 +203,7 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
   const [url, setUrl] = useState('');
   const [zoom, setZoom] = useState<{src: string; name: string} | null>(null);
   const [publish, setPublish] = useState(false);
+  const demoMode = useDemoMode();
   const [rerender, setRerender] = useState<string | null>(null);
   const ids = {t: useId(), d: useId(), h: useId(), g: useId(), u: useId()};
   useEffect(() => {
@@ -250,7 +251,7 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
             </div>
             <div className="flex flex-wrap gap-2">
               <LinkButton href={withToken(item.download)} download={`${slug}.mp4`} variant="primary" icon={Download}>Download MP4</LinkButton>
-              <Button icon={Send} onClick={() => setPublish(true)}>Publish Now</Button>
+              <Button icon={Send} disabled={demoMode} title={demoMode ? "Publishing is off in the judges' demo" : undefined} onClick={() => setPublish(true)}>Publish Now</Button>
               <Button icon={CalendarClock} onClick={() => navigate('schedule', {pick: slug})}>Add to Schedule</Button>
               <Button variant="ghost" icon={RefreshCw} onClick={() => setRerender(other)}>Re-render {other}</Button>
             </div>

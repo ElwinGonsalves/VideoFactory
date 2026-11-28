@@ -58,6 +58,10 @@ export function useApi<T>(path: string | null, deps: unknown[] = []) {
   return {data, error, loading, reload, setData};
 }
 
+/** True on the judges' public demo: keys are set on the server and publishing is off. */
+export function useDemoMode() {
+  return Boolean(useApi<{demo_mode?: {on: boolean}}>('/api/onboarding').data?.demo_mode?.on);
+}
 /** Poll while the tab is visible; pauses in background tabs to stay light. */
 export function usePoll(fn: () => void | Promise<void>, ms: number, enabled = true) {
   const ref = useRef(fn);

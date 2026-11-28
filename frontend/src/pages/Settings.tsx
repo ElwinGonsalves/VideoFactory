@@ -4,7 +4,7 @@ import {Badge, Button, Check, Field, Input, LinkButton, Notice, Panel, Segmented
 import {haunt, useGhostFreq, useHaunted, useSpellMode} from '../components/Haunt';
 import {api, type Job, type Options} from '../lib/api';
 import {fmtNumber, platformName, titleCase} from '../lib/format';
-import {href, useApi, useRoute} from '../lib/hooks';
+import {href, useApi, useDemoMode, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
 import {styleInfo} from '../lib/styles';
 
@@ -31,6 +31,7 @@ const SECTIONS: {id: string; label: string; icon: typeof Brain}[] = [
 function Secret({name, label, env, value, onChange, hint}: {name: string; label: string; env: EnvView; value: string; onChange: (v: string) => void; hint?: ReactNode}) {
   const id = useId();
   const e = env[name];
+  if (useDemoMode()) return <Field label={<span className="flex flex-wrap items-center gap-2">{label}{e?.set ? <Badge tone="volt">Set on the server</Badge> : <Badge icon={null}>Not set</Badge>}</span>} htmlFor={id} hint="Keys are set on the server for this demo."><span id={id} /></Field>;
   return (
     <Field label={<span className="flex flex-wrap items-center gap-2">{label}{e?.set ? <Badge tone="volt">Saved {e.value}</Badge> : <Badge icon={null}>Not set</Badge>}</span>} htmlFor={id} hint={hint}>
       <Input id={id} type="password" name={name.toLowerCase()} spellCheck={false} autoComplete="off" value={value} onChange={(ev) => onChange(ev.target.value)} placeholder={e?.set ? 'Paste a new value to replace it…' : 'Paste it here…'} />

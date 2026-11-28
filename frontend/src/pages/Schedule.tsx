@@ -3,7 +3,7 @@ import {useEffect, useId, useMemo, useState} from 'react';
 import {Badge, Button, Check, EmptyState, Field, Input, Notice, Panel, Select, Skeleton, Switch, cx} from '../components/ui';
 import {api, type Job, type ProjectRow} from '../lib/api';
 import {countdown, humanTime, platformName} from '../lib/format';
-import {useApi, useNow, useRoute} from '../lib/hooks';
+import {useApi, useDemoMode, useNow, useRoute} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
 
 type Upload = {platform: string; status: string; attempts: number; last_error: string | null};
@@ -208,6 +208,7 @@ function QueueCard({j, reload}: {j: QueueJob; reload: () => void}) {
   const {act, watch} = useStudio();
   const [confirm, setConfirm] = useState<'remove' | 'release' | null>(null);
   const now = useNow(30_000);
+  const demoMode = useDemoMode();
   // Naive ISO times (no offset) parse as local time, which is the schedule's time zone on this machine.
   const due = j.upload_at ? (Date.parse(j.upload_at) - now) / 1000 : null;
   const late = due != null && due < 0 && j.step < 3;
@@ -256,7 +257,7 @@ function QueueCard({j, reload}: {j: QueueJob; reload: () => void}) {
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" icon={j.paused ? Play : Pause} onClick={() => put(j.paused)}>{j.paused ? 'Resume' : 'Pause'}</Button>
-        {j.step < 3 ? <Button size="sm" variant="ghost" icon={Zap} onClick={run}>Run Now</Button> : null}
+        {j.step < 3 ? <Button size="sm" variant="ghost" icon={Zap} disabled={demoMode} title={demoMode ? "Publishing is off in the judges' demo" : undefined} onClick={run}>Run Now</Button> : null}
         {failed ? <Button size="sm" variant="ghost" icon={RotateCcw} onClick={retry}>Retry</Button> : null}
         {confirm === 'remove' ? (
           <span className="flex gap-2"><Button size="sm" variant="danger" icon={Trash} onClick={remove}>Remove for good</Button><Button size="sm" variant="ghost" onClick={() => setConfirm(null)}>Keep</Button></span>
