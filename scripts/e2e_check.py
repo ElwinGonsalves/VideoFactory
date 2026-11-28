@@ -108,7 +108,10 @@ def main() -> int:
     props = st.call("GET", f"/api/series/{sid}/proposals")
     if not props["proposals"]:
         raise RuntimeError(f"the planner proposed nothing:\n{log[-800:]}")
-    step(f"planned {len(props['proposals'])} episodes: " + " | ".join(x["title"] for x in props["proposals"]))
+    step(
+        f"planned {len(props['proposals'])} episodes: "
+        + " | ".join(f"{x['title']} [{x['source']}]" for x in props["proposals"])
+    )
     made = st.call("POST", f"/api/series/{sid}/proposals/accept", json={"ids": [x["id"] for x in props["proposals"]]})
     step(f"accepted episodes {[e['number'] for e in made]}")
     job = st.call("POST", f"/api/series/{sid}/handoff", json={"numbers": [1], "mode": "scripts"})
