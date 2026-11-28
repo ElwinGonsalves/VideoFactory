@@ -108,7 +108,7 @@ function Project({slug}: {slug: string}) {
             {plan.plan_notes.map((n) => <div key={n} className="mb-2"><Notice tone="ghost" title="How this plan was made">{n}</Notice></div>)}
             <MatchBoard plan={plan} disabled={locked}
                         onPin={(asset, line) => { const next = {...pins}; for (const k of Object.keys(next)) if (next[k] === line) delete next[k]; next[asset] = line; void save({pins: next}); }}
-                        onVault={(line, rec) => void act(async () => { setPlan(await fillFromVault(slug, line, rec)); toast(`Line ${line + 1} now uses “${rec.title || 'the Boneyard find'}”.`, 'ok'); })} />
+                        onVault={(line, rec, commercial) => void act(async () => { setPlan(await fillFromVault(slug, line, rec, commercial)); toast(`Line ${line + 1} now uses “${rec.title || 'the Boneyard find'}”.`, 'ok'); })} />
           </>
         )}
       </Panel>

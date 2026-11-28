@@ -430,3 +430,43 @@ def test_script_or_style_change_needs_a_new_plan(projects: Path, monkeypatch: py
         c.post(f"/api/edit/{slug}/vault", json={"line": 0, "record": {**rec, "page_url": ""}}, headers=h).status_code
         == 403
     )
+
+
+def test_vault_fill_follows_the_panel_commercial_switch(projects: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    import vault
+    from common import settings, slugs
+    from ui import server
+
+    monkeypatch.setattr(slugs, "existing_slugs", lambda: set())
+    saved = settings.load()
+    monkeypatch.setattr(settings, "load", lambda: {**saved, "vault": {**saved.get("vault", {}), "commercial_only": True}})
+    seen: list[Any] = []
+
+    def fake_fetch(rec: dict[str, Any], dest: Path, *, commercial_only: bool | None = None) -> dict[str, Any]:
+        seen.append(commercial_only)
+        dest.mkdir(parents=True, exist_ok=True)
+        (dest / "nc.png").write_bytes(_png(64, 64))
+        return {**rec, "file": "nc.png"}
+
+    monkeypatch.setattr(vault, "fetch", fake_fetch)
+    monkeypatch.setattr(quality, "probe", lambda *_a: {})
+    monkeypatch.setattr(quality, "check", lambda *_a: {"ok": True, "issues": []})
+    c = TestClient(server.app, base_url="http://127.0.0.1:8765")
+    h = {"X-VF-Token": server.TOKEN}
+    slug = c.post("/api/edit", json={"title": "Boneyard switch"}, headers=h).json()["slug"]
+    c.put(f"/api/edit/{slug}", json={"script_text": SCRIPT, "target_sec": 30}, headers=h)
+    nc = {"id": "wikimedia:nc", "kind": "image", "origin": "vault", "source": "wikimedia", "license": "CC BY-NC 4.0",
+          "page_url": "https://commons.wikimedia.org/nc", "url": "https://upload.wikimedia.org/nc.png"}  # fmt: skip
+    post = lambda body: c.post(f"/api/edit/{slug}/vault", json={"line": 0, "record": nc, **body}, headers=h)  # noqa: E731
+    assert post({}).status_code == 403  # absent: the saved default (commercial only) applies
+    assert post({"commercial": True}).status_code == 403
+    assert post({"commercial": "no"}).status_code == 400
+    ok = post({"commercial": False})
+    assert ok.status_code == 200 and seen == [False]
+    assert ok.json()["pins"] == {"wikimedia:nc": 0}
+    unknown = {**nc, "id": "wikimedia:u", "license": "all rights reserved"}
+    for commercial in (False, True):
+        r = c.post(f"/api/edit/{slug}/vault", json={"line": 0, "record": unknown, "commercial": commercial}, headers=h)
+        assert r.status_code == 403

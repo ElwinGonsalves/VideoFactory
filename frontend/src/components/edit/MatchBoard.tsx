@@ -10,7 +10,7 @@ import {Badge, Button, cx} from '../ui';
 const SOURCE: Record<string, string> = {pinned: 'Pinned', llm: 'Model match', keyword: 'Keyword match', order: 'Your order', vault: 'Boneyard', generated: 'Generated'};
 
 /** Each script line with its asset (or the generated visual). Drop an asset card on a line to pin it there. */
-export function MatchBoard({plan, onPin, onVault, disabled}: {plan: EditPlan; onPin: (asset: string, line: number) => void; onVault: (line: number, rec: AssetRecord) => void; disabled?: boolean}) {
+export function MatchBoard({plan, onPin, onVault, disabled}: {plan: EditPlan; onPin: (asset: string, line: number) => void; onVault: (line: number, rec: AssetRecord, commercial?: boolean) => void; disabled?: boolean}) {
   const [over, setOver] = useState<number | null>(null);
   const [vaultLine, setVaultLine] = useState<number | null>(null);
   const reduce = useReducedMotion();
@@ -51,7 +51,7 @@ export function MatchBoard({plan, onPin, onVault, disabled}: {plan: EditPlan; on
             </div>
             {vaultLine === i ? (
               <div className="mt-3 border-t border-lab-700 pt-3">
-                <VaultSearch kinds={['image', 'video']} compact initialQuery={line.split(' ').slice(0, 4).join(' ')} onPick={(r) => { setVaultLine(null); onVault(i, r); }} />
+                <VaultSearch kinds={['image', 'video']} compact initialQuery={line.split(' ').slice(0, 4).join(' ')} onPick={(r, o) => { setVaultLine(null); onVault(i, r, o?.commercial); }} />
               </div>
             ) : null}
           </li>

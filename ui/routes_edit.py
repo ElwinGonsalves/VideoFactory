@@ -218,7 +218,11 @@ def vault_fill(slug: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         raise HTTPException(400, "send {line, record}")
     if not rec.get("page_url"):
         raise HTTPException(403, "licence unknown is not allowed (the result has no source page)")
-    commercial = bool(settings.load().get("vault", {}).get("commercial_only", True))
+    commercial = body.get("commercial")  # the search panel's switch; absent = the saved setting
+    if commercial is not None and not isinstance(commercial, bool):
+        raise HTTPException(400, "commercial: true or false")
+    if commercial is None:
+        commercial = bool(settings.load().get("vault", {}).get("commercial_only", True))
     try:
         clean = assets.make_record(**{**rec, "origin": "vault"})
     except ValueError as exc:

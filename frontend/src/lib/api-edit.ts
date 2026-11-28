@@ -62,7 +62,7 @@ export function uploadAssets(slug: string, files: File[], role: '' | 'music' | '
 export const planEdit = (slug: string, noLlm = false) => api<Job>(`/api/edit/${slug}/plan`, {method: 'POST', body: {no_llm: noLlm}});
 export const decide = (slug: string, decisions: {id: string; status: Recommendation['status']}[]) =>
   api<EditPlan>(`/api/edit/${slug}/decisions`, {method: 'POST', body: {decisions}});
-export const fillFromVault = (slug: string, line: number, record: AssetRecord) =>
-  api<EditPlan>(`/api/edit/${slug}/vault`, {method: 'POST', body: {line, record}, timeout: 120_000});
+export const fillFromVault = (slug: string, line: number, record: AssetRecord, commercial?: boolean) =>
+  api<EditPlan>(`/api/edit/${slug}/vault`, {method: 'POST', body: commercial === undefined ? {line, record} : {line, record, commercial}, timeout: 120_000});
 export const buildEdit = (slug: string, force = false) => api<Job>(`/api/edit/${slug}/build`, {method: 'POST', body: {force}});
 export const renderEdit = (slug: string) => api<Job>(`/api/projects/${slug}/render`, {method: 'POST', body: {}});
