@@ -24,4 +24,5 @@ google-auth-oauthlib
 ruff
 pytest
 httpx
+hypothesis
 # Optional engines: requirements-optional.txt  |  NVIDIA GPU: requirements-gpu.txt
