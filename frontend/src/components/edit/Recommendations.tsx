@@ -29,7 +29,7 @@ export function Recommendations({plan, onDecide, disabled}: {plan: EditPlan; onD
                 <Button size="sm" variant="primary" icon={Check} disabled={disabled} onClick={() => onDecide(r.id, 'approved')} aria-label={`Approve: ${VERB[r.action]} ${subject}`}>Approve</Button>
                 <Button size="sm" icon={X} disabled={disabled} onClick={() => onDecide(r.id, 'rejected')} aria-label={`Keep ${subject}`}>Keep</Button>
               </div>
-            ) : r.status === 'rejected' ? (
+            ) : r.status === 'rejected' || r.action !== 'cut_line' ? (
               <Button size="sm" variant="ghost" icon={Undo2} disabled={disabled} onClick={() => onDecide(r.id, 'pending')} aria-label={`Undo the decision on ${subject}`}>Undo</Button>
             ) : null}
           </li>

@@ -302,6 +302,29 @@ def test_cut_line_decision_removes_only_that_line(projects: Path) -> None:
         plan.apply_decisions(p, [{"id": "nope", "status": "approved"}])
 
 
+def test_approved_drop_and_recrop_can_be_undone(projects: Path) -> None:
+    p = _new()
+    a = _up(p, "a.png", _png(1080, 1920, 7))
+    b = _up(p, "b.png", _png(1920, 1080, 8))
+    p.update(lines=["one line about a png", "another line", "a third line"], target_sec=45, pins={a["id"]: 0},
+             matches=[{"line": 0, "asset": a["id"], "source": "pinned", "score": 1.0, "why": "pinned by you"},
+                      {"line": 1, "asset": None, "source": "generated"},
+                      {"line": 2, "asset": a["id"], "source": "keyword", "score": 0.4, "why": "png"}])  # fmt: skip
+    drop = plan._rec("unmatched", "drop", "drop", "not needed", asset=a["id"])
+    crop = plan._rec("aspect_crop", "recrop", "warn", "crops a lot", asset=b["id"])
+    p["recommendations"] = [drop, crop]
+    plan.apply_decisions(p, [{"id": drop["id"], "status": "approved"}, {"id": crop["id"], "status": "approved"}])
+    assert project.asset(p, a["id"])["excluded"] and p["pins"] == {} and p["fit"]["holds"][0] == 0
+    assert project.asset(p, b["id"])["crop_ok"] is True
+    plan.apply_decisions(p, [{"id": drop["id"], "status": "pending"}, {"id": crop["id"], "status": "rejected"}])
+    assert project.asset(p, a["id"])["excluded"] is False and p["pins"] == {a["id"]: 0}
+    assert [(m["asset"], m["source"]) for m in p["matches"]] == [(a["id"], "pinned"), (None, "generated"),
+                                                                 (a["id"], "keyword")]  # fmt: skip
+    assert p["matches"][2]["why"] == "restored after undo" and p["fit"]["holds"][0] > 0
+    assert project.asset(p, b["id"])["crop_ok"] is False
+    assert "undo" not in p["recommendations"][0]
+
+
 # ------------------------------------------------------------------ voice alignment (AC 6)
 def _words(text: str, start: float = 0.3, step: float = 0.4) -> list[dict[str, Any]]:
     return [{"word": w, "start": round(start + i * step, 3), "end": round(start + i * step + 0.3, 3)}

@@ -177,8 +177,32 @@ def run_plan(slug: str, *, use_llm: bool = True, transcribe: bool = True) -> dic
     return plan
 
 
+def _undo(plan: dict[str, Any], r: dict[str, Any]) -> None:
+    """Reverse an approved drop or recrop (cut_line has no Undo: its line is gone). The caller refits."""
+    a = project.asset(plan, r.get("asset"))
+    if not a or r["action"] not in ("drop", "recrop"):
+        return
+    if r["action"] == "recrop":
+        a["crop_ok"] = False
+        return
+    a["excluded"] = False
+    u = r.pop("undo", None) or {}
+    pins = plan.get("pins") or {}
+    plan["pins"] = {**pins, **{k: v for k, v in (u.get("pins") or {}).items()
+                               if 0 <= v < len(plan.get("lines", [])) and v not in pins.values()}}  # fmt: skip
+    if u.get("music") and plan.get("music") is not None:
+        plan["music"]["asset"] = a["id"]
+    pinned = plan["pins"].get(a["id"])
+    for m in plan.get("matches", []):
+        if m["line"] in (u.get("lines") or []) and m.get("source") == "generated":
+            src = "pinned" if pinned == m["line"] else "keyword"
+            m.update(asset=a["id"], source=src, score=1.0 if src == "pinned" else 0.5,
+                     why="pinned by you" if src == "pinned" else "restored after undo")  # fmt: skip
+
+
 def apply_decisions(plan: dict[str, Any], decisions: list[dict[str, Any]]) -> dict[str, Any]:
-    """approve/reject recommendations. Approved drop -> excluded; cut_line -> line removed; recrop -> kept as is."""
+    """approve/reject recommendations. Approved drop -> excluded; cut_line -> line removed; recrop -> kept as is.
+    An approved drop or recrop set back to pending/rejected is undone (asset, match, pin and music come back)."""
     recs = {r["id"]: r for r in plan.get("recommendations", [])}
     for d in decisions:
         if d.get("id") not in recs:
@@ -188,13 +212,20 @@ def apply_decisions(plan: dict[str, Any], decisions: list[dict[str, Any]]) -> di
     cut: list[int] = []
     for d in decisions:
         r = recs[d["id"]]
-        r["status"] = d["status"]
-        if d["status"] != "approved":
+        prev, r["status"] = r.get("status"), d["status"]
+        if prev == "approved" and d["status"] != "approved":
+            _undo(plan, r)
+            continue
+        if d["status"] != "approved" or prev == "approved":
             continue
         if r["action"] == "drop" and r.get("asset"):
             a = project.asset(plan, r["asset"])
             if a:
                 a["excluded"] = True
+            pin = (plan.get("pins") or {}).get(r["asset"])
+            r["undo"] = {"lines": [m["line"] for m in plan.get("matches", []) if m.get("asset") == r["asset"]],
+                         "pins": {r["asset"]: pin} if pin is not None else {},
+                         "music": (plan.get("music") or {}).get("asset") == r["asset"]}  # fmt: skip
             plan["matches"] = [{**m, "asset": None, "source": "generated", "score": 0.0, "why": "your asset was dropped"}
                                if m.get("asset") == r["asset"] else m for m in plan.get("matches", [])]  # fmt: skip
             plan["pins"] = {k: v for k, v in (plan.get("pins") or {}).items() if k != r["asset"]}
