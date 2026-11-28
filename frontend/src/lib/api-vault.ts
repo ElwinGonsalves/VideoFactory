@@ -1,6 +1,6 @@
 // /api/vault wrappers (owned by lane C).
 import {api} from './api';
-import type {AssetKind, VaultSearchResult} from './types-shared';
+import type {AssetKind, AssetRecord, VaultSearchResult} from './types-shared';
 
 export type VaultQuery = {q: string; kinds?: AssetKind[]; sources?: string[]; commercial?: boolean; limit?: number; orientation?: 'vertical' | 'horizontal' | 'square'};
 
@@ -15,3 +15,34 @@ export function vaultSearch({q, kinds = ['image'], sources, commercial, limit, o
 }
 
 export const vaultPing = () => api<{ok: boolean}>('/api/vault/ping');
+
+export type VaultSource = {
+  name: string;
+  label: string;
+  kinds: AssetKind[];
+  enabled: boolean;
+  ready: boolean;
+  reason: string;
+  commercial_api: boolean;
+  terms: string;
+  rate_limit: string;
+  key_env: string;
+  rate_limited: boolean;
+};
+export const vaultSources = () => api<{sources: VaultSource[]; commercial_only: boolean}>('/api/vault/sources');
+export const vaultSettings = (body: {commercial_only?: boolean; sources?: Record<string, boolean>}) =>
+  api<{commercial_only: boolean; sources: Record<string, boolean>}>('/api/vault/settings', {method: 'PUT', body});
+
+/** Download a search result into a project: `uploads` for the editor, `media` for render-time scenes. */
+export const vaultFetch = (slug: string, record: AssetRecord, target: 'uploads' | 'media' = 'uploads') =>
+  api<AssetRecord>('/api/vault/fetch', {method: 'POST', body: {slug, record, target}, timeout: 120_000});
+
+export type Credits = {card: string[]; description: string};
+export const vaultPicks = (slug: string) => api<Credits & {records: AssetRecord[]}>(`/api/vault/picks/${encodeURIComponent(slug)}`);
+export const vaultCredits = (records: AssetRecord[]) => api<Credits>('/api/vault/credits', {method: 'POST', body: {records}});
+
+export type DataHit = {source: 'owid' | 'worldbank'; id: string; title: string; unit: string; url: string; subtitle?: string};
+export const vaultDataSearch = (q: string) =>
+  api<{query: string; results: DataHit[]; skipped: {source: string; reason: string}[]}>(`/api/vault/data/search?${new URLSearchParams({q})}`, {timeout: 45_000});
+export const vaultDataFetch = (source: string, id: string, entity: string) =>
+  api<AssetRecord>('/api/vault/data/fetch', {method: 'POST', body: {source, id, entity}, timeout: 45_000});
