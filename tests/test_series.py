@@ -503,3 +503,25 @@ def test_api_flow(api, tmp_path, monkeypatch) -> None:
     assert api.post(f"/api/series/{sid}/concepts/suggest").json()["kind"] == "llm"
     assert api.get(f"/api/series/{sid}/concepts/suggested").status_code == 404
     assert any(s["id"] == sid for s in api.get("/api/series").json())
+
+
+def test_edit_from_a_written_episode(api, tmp_path, monkeypatch) -> None:
+    """A written episode opens in the Stitching Room with its script lines, the bible's settings and the stamp."""
+    import common
+    from common import slugs, write_json
+    from editor import project
+
+    monkeypatch.setattr(common, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr(project, "PROJECTS", tmp_path / "projects")
+    monkeypatch.setattr(slugs, "existing_slugs", lambda: set())
+    sid = api.post("/api/series", json={"name": "Game Theory in 60", "bible": BIBLE}).json()["id"]
+    store.add_episode(sid, "The stable square")
+    assert api.post("/api/edit", json={"series": f"{sid}:1"}).status_code == 400  # no script yet
+    assert api.post("/api/edit", json={"series": f"{sid}:9"}).status_code == 404
+    assert api.post("/api/edit", json={"series": "Bad Id:1"}).status_code == 400
+    write_json(tmp_path / "projects" / "ep-one" / "script.json", SCRIPT)
+    api.post(f"/api/series/{sid}/episodes/1/link", json={"slug": "ep-one"})
+    plan = api.post("/api/edit", json={"series": f"{sid}:1"}).json()
+    assert plan["title"] == "The stable square" and plan["series"] == {"id": sid, "episode": 1}
+    assert plan["lines"] == [s["narration"] for s in SCRIPT["scenes"]] and plan["target_sec"] == 50
+    assert plan["style"] == "concept_explainer" and plan["aspect"] == "9:16" and plan["status"] == "draft"

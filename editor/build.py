@@ -251,7 +251,16 @@ def build(slug: str, *, force: bool = False) -> dict[str, Any]:
         old = read_json(media / "attribution.json") if (media / "attribution.json").exists() else []
         mine = {e["file"] for e in attribution}
         write_json(media / "attribution.json", [e for e in old if e.get("file") not in mine] + attribution)
+    if plan.get("series"):
+        script["series"] = plan["series"]
     write_json(script_path, script)
+    if plan.get("series"):  # this edit is now the episode's project (the Grimoire log reads its script)
+        from series import log as series_log
+
+        try:
+            series_log.after_write(plan["series"]["id"], int(plan["series"]["episode"]), slug, script)
+        except (KeyError, ValueError) as exc:  # script.json is safe on disk; a log failure must not fail Stitch
+            print(f"      series log: {exc}", flush=True)
     est = sum(lens[i] + extra[i] for i in range(n)) + gap * (n - 1) + fit.TAIL
     plan.update(status="built", built_hash=sha256_file(script_path),
                 built_at=datetime.now(timezone.utc).isoformat(timespec="seconds"), plan_notes=notes)  # fmt: skip

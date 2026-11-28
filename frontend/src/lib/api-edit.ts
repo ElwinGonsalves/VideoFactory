@@ -48,7 +48,7 @@ export type EditUpdate = Partial<Pick<EditPlan, 'title' | 'script_text' | 'lines
 
 export const editPing = () => api<{ok: boolean}>('/api/edit/ping');
 export const listEdits = () => api<EditRow[]>('/api/edit');
-export const createEdit = (title: string) => api<EditPlan>('/api/edit', {method: 'POST', body: {title}});
+export const createEdit = (title: string, series?: string) => api<EditPlan>('/api/edit', {method: 'POST', body: series ? {title, series} : {title}});
 export const getEdit = (slug: string) => api<EditPlan>(`/api/edit/${slug}`);
 export const updateEdit = (slug: string, body: EditUpdate) => api<EditPlan>(`/api/edit/${slug}`, {method: 'PUT', body});
 export function uploadAssets(slug: string, files: File[], role: '' | 'music' | 'voice', author = '') {

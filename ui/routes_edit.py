@@ -47,16 +47,53 @@ def _view(plan: dict[str, Any]) -> dict[str, Any]:
     return {**plan, "thumbs": thumbs, "script_edited": stale}
 
 
+def _episode_seed(stamp: Any) -> dict[str, Any]:
+    """Plan fields for an edit of a written series episode ("<series id>:<n>"): its script lines and the bible's
+    length, aspect, style and mood. The finished Stitch re-links the episode to the edit (editor/build.py)."""
+    import re
+
+    from common import PROJECTS, read_json
+    from series import store
+
+    m = re.match(r"^([a-z0-9-]{1,60}):(\d{1,3})$", str(stamp or ""))
+    if not m:
+        raise HTTPException(400, "series: '<series id>:<episode number>'")
+    sid, n = m[1], int(m[2])
+    series = store.get_series(sid)
+    try:
+        ep = store.get_episode(sid, n)
+    except KeyError as exc:
+        raise HTTPException(404, f"no episode {n} in series {sid}") from exc
+    path = PROJECTS / str(ep.get("project_id") or "") / "script.json"
+    if not ep.get("project_id") or not path.exists():
+        raise HTTPException(400, f"episode {n} has no script yet: write it in the Grimoire first")
+    lines = [" ".join(str(s.get("narration") or "").split())[:300] for s in read_json(path).get("scenes") or []]
+    b = (series or {}).get("bible") or {}
+    out: dict[str, Any] = {"lines": [x for x in lines if x][: project.MAX_LINES], "series": {"id": sid, "episode": n},
+                           "target_sec": max(15, min(60, int(b.get("length_sec") or 45) // 5 * 5))}  # fmt: skip
+    out["script_text"] = "\n\n".join(out["lines"])
+    if b.get("aspect_ratio") in project.ASPECTS:
+        out["aspect"] = b["aspect_ratio"]
+    if b.get("style") and project.remotion_style(str(b["style"])):
+        out["style"] = b["style"]
+    return {"title": ep["title"], **out, "mood": b.get("music_mood")}
+
+
 @router.post("", status_code=201)
 def create(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     from common.slugs import title_slug
 
-    title = project.clean_title(body.get("title"))
+    seed = _episode_seed(body["series"]) if body.get("series") else {}
+    ep_title = seed.pop("title", "")
+    title = project.clean_title(body.get("title") or ep_title)
     if not title:
         raise HTTPException(400, "title: 1-100 characters")
     slug = title_slug(title)
     project.project_dir(slug).mkdir(parents=True, exist_ok=True)
-    return _view(project.save(slug, project.new_plan(slug, title)))
+    plan = project.new_plan(slug, title)
+    if (mood := seed.pop("mood", None)) in project.MOODS:
+        plan["music"]["mood"] = mood
+    return _view(project.save(slug, {**plan, **seed}))
 
 
 @router.get("")

@@ -1,11 +1,12 @@
 // The episode log: filled from each script (hook, key terms, topics), with status from the project's files,
 // manual stats, linking an existing project and attaching a real-number chart from the vault's data sources.
-import {BarChart3, ChartLine, CircleAlert, Link2, PencilLine, Trash2} from 'lucide-react';
+import {BarChart3, ChartLine, CircleAlert, Link2, PencilLine, Scissors, Trash2} from 'lucide-react';
 import {useId, useState} from 'react';
 import type {ProjectRow} from '../../lib/api';
+import {createEdit} from '../../lib/api-edit';
 import {attachData, linkProject, updateEpisode, type Episode, type EpisodeStatus, type SeriesDetail} from '../../lib/api-series';
 import {fmtNumber} from '../../lib/format';
-import {href, useApi} from '../../lib/hooks';
+import {href, navigate, useApi} from '../../lib/hooks';
 import {useStudio} from '../../lib/studio';
 import {Badge, Button, EmptyState, Field, IconButton, Input, Select, type Tone} from '../ui';
 import {StatsEditor} from './StatsEditor';
@@ -88,6 +89,7 @@ function ChartForm({sid, ep, onDone}: {sid: string; ep: Episode; onDone: () => v
 }
 
 function EpisodeCard({sid, ep, label, reload}: {sid: string; ep: Episode; label: (id: string) => string; reload: () => void}) {
+  const {act} = useStudio();
   const [open, setOpen] = useState<'' | 'stats' | 'link' | 'chart'>('');
   const st = EP_STATUS[ep.status];
   const toggle = (k: typeof open) => setOpen((cur) => (cur === k ? '' : k));
@@ -120,6 +122,7 @@ function EpisodeCard({sid, ep, label, reload}: {sid: string; ep: Episode; label:
       <div className="mt-2 flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" aria-expanded={open === 'stats'} onClick={() => toggle('stats')}>Stats</Button>
         {!ep.project_id ? <Button size="sm" variant="ghost" aria-expanded={open === 'link'} onClick={() => toggle('link')}>Link Project</Button> : null}
+        {ep.project_id && !ep.missing ? <Button size="sm" variant="ghost" icon={Scissors} onClick={() => act(async () => navigate('edit', {project: (await createEdit('', `${sid}:${ep.number}`)).slug}))}>Stitch With My Files</Button> : null}
         {ep.status === 'planned' ? <Button size="sm" variant="ghost" aria-expanded={open === 'chart'} onClick={() => toggle('chart')}>Real-Number Chart</Button> : null}
       </div>
       {open === 'stats' ? <div className="mt-2"><StatsEditor sid={sid} ep={ep} onSaved={reload} /></div> : null}
