@@ -286,6 +286,11 @@ def handoff(series_id: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     unknown = [x for x in numbers if x not in by_n]
     if unknown:
         raise HTTPException(404, f"no episode {', '.join(map(str, unknown))} in this series")
+    in_flight = {s for j in server.jobs.jobs.values() if j.kind == "batch" and j.status in ("queued", "running")
+                 for s in j.meta.get("series", [])}  # fmt: skip
+    for x in sorted(set(numbers)):
+        if f"{sid}:{x}" in in_flight:  # still "planned" until its batch writes it
+            raise HTTPException(409, f"episode {x} is already handed off: its batch is still running")
     written = [x for x in numbers if by_n[x]["status"] != "planned"]
     if written and mode == "scripts":
         raise HTTPException(400, f"episode {', '.join(map(str, written))} already has a script")

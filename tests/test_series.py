@@ -520,6 +520,36 @@ def test_api_flow(api, tmp_path, monkeypatch) -> None:
     assert any(s["id"] == sid for s in api.get("/api/series").json())
 
 
+def test_handoff_refuses_an_episode_whose_batch_is_still_running(api, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from ui import server
+
+    live: dict[str, SimpleNamespace] = {}
+
+    def submit(kind: str, title: str, args: list[str], meta: dict | None = None) -> SimpleNamespace:
+        job = SimpleNamespace(kind=kind, status="queued", meta=meta or {})
+        job.public = lambda: {"id": f"job{len(live)}", "kind": kind, "title": title}
+        live[f"job{len(live)}"] = job
+        return job
+
+    monkeypatch.setattr(server.jobs, "jobs", live)
+    monkeypatch.setattr(server.jobs, "submit", submit)
+    sid = api.post("/api/series", json={"name": "Game Theory in 60", "bible": BIBLE}).json()["id"]
+    store.add_episode(sid, "Payoff matrices")
+    store.add_episode(sid, "Dominant strategies")
+    body = {"numbers": [1], "mode": "scripts"}
+    assert api.post(f"/api/series/{sid}/handoff", json=body).status_code == 200
+    assert live["job0"].meta == {"series": [f"{sid}:1"]}
+    again = api.post(f"/api/series/{sid}/handoff", json={"numbers": [1, 2], "mode": "render"})
+    assert again.status_code == 409 and "episode 1 is already handed off" in again.json()["detail"]
+    live["job0"].status = "running"
+    assert api.post(f"/api/series/{sid}/handoff", json=body).status_code == 409
+    assert api.post(f"/api/series/{sid}/handoff", json={"numbers": [2], "mode": "scripts"}).status_code == 200
+    live["job0"].status = "failed"  # the batch ended without writing it: hand it off again
+    assert api.post(f"/api/series/{sid}/handoff", json=body).status_code == 200
+
+
 def test_edit_from_a_written_episode(api, tmp_path, monkeypatch) -> None:
     """A written episode opens in the Stitching Room with its script lines, the bible's settings and the stamp."""
     import common

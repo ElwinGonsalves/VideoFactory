@@ -883,7 +883,8 @@ def batch_run(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         if mode == "render"
         else f"batch: write {len(results)} script(s)"
     )
-    return jobs.submit("batch", label, ["batch/run.py", str(path)]).public()
+    stamps = [str(r["data"]["series"]) for r in results if r["data"].get("series")]  # the Grimoire's in-flight check
+    return jobs.submit("batch", label, ["batch/run.py", str(path)], {"series": stamps}).public()
 
 
 @app.post("/api/batch/render-written")
