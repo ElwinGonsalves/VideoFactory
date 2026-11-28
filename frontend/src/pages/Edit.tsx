@@ -1,6 +1,7 @@
 // The Stitching Room: your own clips, photos, music and voice cut to a Short of 60 s or less.
 import {Clapperboard, FilePlus2, Library, ScanSearch, Scissors, Upload} from 'lucide-react';
 import {useEffect, useId, useRef, useState, type FormEvent} from 'react';
+import {ColdSpots} from '../components/ColdSpots';
 import {AssetCard} from '../components/edit/AssetCard';
 import {FitMeter} from '../components/edit/FitMeter';
 import {MatchBoard} from '../components/edit/MatchBoard';
@@ -71,6 +72,7 @@ function Project({slug}: {slug: string}) {
   const opts = useApi<Options>('/api/options');
   const [plan, setPlan] = useState<EditPlan | null>(null);
   const [job, setJob] = useState<'plan' | 'build' | 'render' | null>(null);
+  const [builds, setBuilds] = useState(0); // the Ghost Critic re-checks each new stitch
   const load = () => act(async () => setPlan(await getEdit(slug)));
   useEffect(() => { void load(); }, [slug]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!plan || !opts.data) return <Skeleton className="h-96" />;
@@ -82,6 +84,7 @@ function Project({slug}: {slug: string}) {
       const j = await start();
       watch(j as never, label, (s) => {
         setJob(null);
+        if (kind === 'build') setBuilds((n) => n + 1);
         void load();
         if (s === 'done') toast(done, 'ok');
         else toast(`${label} failed. Open Studio Activity for the log.`, 'err');
@@ -126,6 +129,9 @@ function Project({slug}: {slug: string}) {
                     onClick={() => runJob('build', () => buildEdit(slug, plan.script_edited), 'Stitching your Short', 'Stitched. Render it when you are ready.')}>
               {plan.status === 'built' ? 'Stitch again' : 'Stitch it'}
             </Button>
+          </div>
+          {plan.status === 'built' ? <ColdSpots slug={slug} version={builds} disabled={locked} onScript={() => void load()} /> : null}
+          <div className="flex flex-wrap items-center gap-2">
             {plan.status === 'built' ? (
               <>
                 <Button variant="primary" icon={Clapperboard} loading={job === 'render'} disabled={locked}

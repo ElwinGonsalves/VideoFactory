@@ -1,5 +1,6 @@
 import {ArrowDown, ArrowUp, ChevronDown, Clapperboard, Plus, Save, Trash} from 'lucide-react';
 import {useEffect, useState} from 'react';
+import {ColdSpots} from '../components/ColdSpots';
 import {Lever} from '../components/Lever';
 import {AUTO_VOICE, autoVoice, NarratorFields} from '../components/Narrator';
 import {Shelf} from '../components/Shelf';
@@ -46,6 +47,8 @@ function Editor({slug, opts, onSaved}: {slug: string; opts: Options; onSaved: ()
   const [busy, setBusy] = useState(false);
   const [json, setJson] = useState('');
   const [jsonErr, setJsonErr] = useState<string | null>(null);
+  const [saves, setSaves] = useState(0); // the Ghost Critic re-checks after each save
+  const [cold, setCold] = useState<number | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -91,6 +94,7 @@ function Editor({slug, opts, onSaved}: {slug: string; opts: Options; onSaved: ()
     if (empty >= 0) throw new Error(`Scene ${empty + 1} has no narration. Write it or delete the scene.`);
     await api(`/api/projects/${encodeURIComponent(slug)}`, {method: 'PUT', body: script});
     setDirty(false);
+    setSaves((n) => n + 1);
     onSaved();
   };
   const render = () =>
@@ -123,6 +127,12 @@ function Editor({slug, opts, onSaved}: {slug: string; opts: Options; onSaved: ()
       action={
         <div className="flex flex-wrap gap-2">
           <Button icon={Save} disabled={!dirty} onClick={() => act(async () => { await save(); toast('Saved.', 'ok'); })}>Save</Button>
+          {cold ? (
+            <button type="button" className="self-center rounded-full" aria-label={`${cold} cold spot${cold === 1 ? '' : 's'}: show the Ghost Critic`}
+                    onClick={() => document.getElementById('ghost-critic')?.scrollIntoView({block: 'start'})}>
+              <Badge tone="candle">{cold} cold spot{cold === 1 ? '' : 's'}</Badge>
+            </button>
+          ) : null}
           <Lever onPull={() => void render()} busy={busy} label="Render" />
         </div>
       }
@@ -174,6 +184,10 @@ function Editor({slug, opts, onSaved}: {slug: string; opts: Options; onSaved: ()
         <Button icon={Plus} onClick={() => update({...script, scenes: [...scenes, {beat: 'other', narration: '', visual: {type: 'headline', heading: ''}}]})}>Add Scene</Button>
         <CheckBox label="Draw safe-zone overlay" checked={safe} onChange={setSafe} />
         <CheckBox label="Stop if visual QA fails" checked={strict} onChange={setStrict} />
+      </div>
+      <div id="ghost-critic" className="mt-5">
+        <ColdSpots slug={slug} version={saves} dirty={dirty} disabled={busy} onCount={setCold}
+                   onScript={(s) => { setScript(s); setJson(JSON.stringify(s, null, 2)); setDirty(false); onSaved(); }} />
       </div>
       <details className="group mt-4 rounded-md border border-lab-700 px-3">
         <summary className="flex min-h-11 list-none items-center gap-2 text-sm font-semibold text-moss hover:text-bone [&::-webkit-details-marker]:hidden">

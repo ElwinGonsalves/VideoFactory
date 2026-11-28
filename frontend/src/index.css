@@ -134,6 +134,18 @@ p { text-wrap: pretty; }
 .ghost-bob { animation: bob 2.4s ease-in-out infinite; }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 
+/* the Ghost Critic (ColdSpots.tsx): frost over cold spots on the timeline. Calm: a static hatch plus the text label.
+   The shiver is one 2 s ease (no flash), and only runs with effects on and motion allowed. */
+.frost { color: #0a0f0c; }
+.frost-fx.frost-chilly { background: linear-gradient(120deg, rgb(220 236 255 / 0.45), rgb(194 173 255 / 0.35)); border-color: rgb(220 236 255 / 0.6); backdrop-filter: blur(2px); }
+.frost-fx.frost-frozen { background: linear-gradient(120deg, rgb(235 245 255 / 0.85), rgb(194 220 255 / 0.7)); border-color: #f2f8ff; backdrop-filter: blur(3px); }
+.frost-calm.frost-chilly { background: repeating-linear-gradient(45deg, #b9c7d8 0 4px, #e6edf5 4px 8px); border-color: #e6edf5; }
+.frost-calm.frost-frozen { background: repeating-linear-gradient(45deg, #ffffff 0 3px, #9fb4cc 3px 6px); border-color: #ffffff; }
+.frost-shimmer { background-size: 200% 100%; animation: frost-shimmer 6s ease-in-out infinite alternate; }
+@keyframes frost-shimmer { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+.ghost-shiver { animation: shiver 2s ease-in-out 1; }
+@keyframes shiver { 0%, 100% { transform: none; } 20% { transform: translateX(-1.5px) rotate(-3deg); } 40% { transform: translateX(1.5px) rotate(3deg); } 60% { transform: translateX(-1px) rotate(-2deg); } 80% { transform: translateX(1px) rotate(1deg); } }
+
 /* fog: two soft layers drifting at different speeds along the bottom of the lab floor */
 .fog {
   position: absolute; inset: auto -50% 0 -50%; height: 34vh;
