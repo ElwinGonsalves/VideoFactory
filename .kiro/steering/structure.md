@@ -22,6 +22,6 @@ inclusion: always
 | `scripts/` | Doctor, smoke and E2E checks, browser checks, hook scripts (`check_assets`, `hook_tests`, `secret_guard`), the MCP server (`vf_mcp.py`) |
 | `tests/` | pytest; `conftest.py` isolates the DB |
 | `docs/` | ARCHITECTURE, FIRST_VIDEO_GUIDE, DEBUGGING, VAULT_SOURCES, HOW_WE_BUILT_IT_WITH_KIRO, DEMO_SCRIPT |
-| `.kiro/` | specs (one folder per feature), steering, hooks (v1 `*.json`; the legacy `*.kiro.hook` files are disabled), `settings/mcp.example.json` |
+| `.kiro/` | specs (one folder per feature), steering, hooks (v1 `*.json`), `settings/mcp.example.json` |
 
 A new feature gets a spec folder first (requirements, design, tasks), a router in `ui/routes_<feature>.py` included in `server.py`, and a page in `frontend/src/pages/` added to the nav.

@@ -30,7 +30,7 @@ Deviations found in review are written into the design, and finished tasks are t
 - the Haunt safety check when the effects change;
 - a gate after each spec task;
 - the design review hooks.
-The legacy `.kiro.hook` files stay in place, disabled.
+The legacy `.kiro.hook` files were removed after their v1 `*.json` replacements landed.
 
 **R4 MCP.** A VideoFactory MCP server gives the agent read-only access to:
 - the styles;
