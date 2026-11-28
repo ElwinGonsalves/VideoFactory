@@ -38,6 +38,7 @@ SECRET_KEYS = (
     "PIXABAY_API_KEY",
     "FREESOUND_API_KEY",
     "DATA_GOV_API_KEY",
+    "VF_DEMO_CODE",
 )
 ENV_KEYS = (
     *SECRET_KEYS,
@@ -46,6 +47,10 @@ ENV_KEYS = (
     "OPENAI_BASE_URL",
     "INSTAGRAM_USER_ID",
     "TELEGRAM_CHAT_ID",
+    "VF_DEMO_MODE",
+    "VF_DEMO_MAX_SEC",
+    "VF_DEMO_JOBS_PER_HOUR",
+    "VF_DEMO_MAX_UPLOAD_MB",
 )
 
 DEFAULTS: dict[str, Any] = {

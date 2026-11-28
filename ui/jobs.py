@@ -17,7 +17,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from common import ROOT
+from common import ROOT, demo
 
 LOG_DIR = ROOT / "ui" / "logs"
 HEAVY = {"render", "analyze", "approve", "smoke", "batch"}
@@ -59,6 +59,12 @@ class JobManager:
     def submit(self, kind: str, title: str, args: list[str], meta: dict[str, Any] | None = None) -> Job:
         job = Job(uuid.uuid4().hex[:10], kind, title, [PY, *args], meta=meta or {})
         with self.lock:
+            if (
+                demo.ENABLED
+                and kind in HEAVY
+                and any(j.kind in HEAVY and j.status in ("queued", "running") for j in self.jobs.values())
+            ):
+                raise demo.QueueFull
             self.jobs[job.id] = job
         job.log_path.write_text(f"$ {kind}: {title}\n", encoding="utf-8")
         if kind in HEAVY:

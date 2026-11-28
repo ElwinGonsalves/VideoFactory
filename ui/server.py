@@ -18,6 +18,7 @@ import secrets
 import sqlite3
 import subprocess
 import sys
+import time
 import webbrowser
 from contextlib import asynccontextmanager, closing
 from pathlib import Path
@@ -32,7 +33,7 @@ from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response  # noqa: E402
 
-from common import OUTPUT, PROJECTS, ROOT, paths, read_json, settings, write_json  # noqa: E402
+from common import OUTPUT, PROJECTS, ROOT, demo, paths, read_json, settings, write_json  # noqa: E402
 from llm.tasks import VISUAL_TYPES  # noqa: E402
 from pipeline.router import ROUTES  # noqa: E402
 from prompts.script_templates import REGISTRY  # noqa: E402
@@ -124,19 +125,24 @@ LOCAL_ORIGIN = r"^http://(127\.0\.0\.1|localhost):\d+$"  # this machine only; th
 async def require_token(request: Request, call_next):  # type: ignore[no-untyped-def]
     path = request.url.path
     host = request.headers.get("host", "").split(":")[0]
-    if not LAN["enabled"] and host not in ("127.0.0.1", "localhost"):
+    if not demo.ENABLED and not LAN["enabled"] and host not in ("127.0.0.1", "localhost"):
         # DNS-rebinding guard: a hostile domain resolving to 127.0.0.1 still sends its own Host header.
         return JSONResponse(
             error_body(400, "bad host", "Open the UI at http://127.0.0.1:<port>/ or http://localhost:<port>/."),
             status_code=400,
         )
     origin = request.headers.get("origin")
-    if origin and origin != f"http://{request.headers.get('host', '')}":
+    own = request.headers.get("host", "")
+    if origin and origin not in (f"http://{own}", f"https://{own}" if demo.ENABLED else ""):
         # Cross-origin browser request (another site, or another app on a different localhost port). Rejected
         # before CORS so such a page cannot read "/" and lift the session token out of the HTML.
         return JSONResponse(
             error_body(403, "cross-origin request blocked", "Open the UI from its own address."), status_code=403
         )
+    if demo.ENABLED and path != "/demo/login":
+        blocked = _demo_block(request)
+        if blocked:
+            return blocked
     if path.startswith("/api/") or path.startswith("/files/"):
         supplied = request.headers.get("x-vf-token") or request.query_params.get("t")
         if not token_ok(supplied):
@@ -147,6 +153,72 @@ async def require_token(request: Request, call_next):  # type: ignore[no-untyped
     response.headers["X-Frame-Options"] = "DENY"  # no clickjacking of Publish / Delete in a hidden iframe
     response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     return response
+
+
+LOGIN_FORM = (
+    '<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">'
+    '<title>video-factory demo</title><main style="font:16px system-ui;max-width:24rem;margin:20vh auto;padding:1rem">'
+    "<h1>Judge demo</h1><form method=post action=/demo/login><label for=code>Access code</label><br>"
+    '<input id=code name=code type=password autocomplete=off required autofocus style="width:100%;margin:.5rem 0">'
+    "<button type=submit>Enter</button>{msg}</form></main>"
+)
+
+
+def _login_page(msg: str = "", status: int = 401) -> HTMLResponse:
+    return HTMLResponse(LOGIN_FORM.format(msg=f"<p role=alert>{msg}</p>" if msg else ""), status)
+
+
+def _demo_block(request: Request) -> Response | None:
+    """Judge Demo Mode gate: access code, publishing off, keys read-only, per-IP job limit, upload cap."""
+    path, method = request.url.path, request.method
+    if not demo.authed(request.cookies.get("vf_demo")):
+        if path.startswith(("/api/", "/files/")):
+            return JSONResponse(error_body(401, "enter the demo access code first"), status_code=401)
+        return _login_page()
+    if demo.PUBLISH_PATHS.match(path) and method != "GET":
+        return JSONResponse(error_body(403, "publishing is off in the judges' demo"), status_code=403)
+    if path == "/api/settings/secrets" and method == "PUT":
+        return JSONResponse(error_body(403, "keys are set on the server in the judges' demo"), status_code=403)
+    if method == "POST":
+        length = request.headers.get("content-length")
+        if (length is None and "multipart" in request.headers.get("content-type", "")) or int(length or 0) > (
+            demo.MAX_UPLOAD_MB * 1024 * 1024
+        ):
+            return JSONResponse(error_body(413, f"uploads are capped at {demo.MAX_UPLOAD_MB} MB in the demo"), 413)
+        ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip() or (
+            request.client.host if request.client else "?"
+        )
+        if demo.JOB_PATHS.match(path) and not demo.allow(ip, time.time()):
+            return JSONResponse(
+                error_body(429, f"the demo allows {demo.JOBS_PER_HOUR} jobs per hour per visitor",
+                           "Try again later."), status_code=429)  # fmt: skip
+    return None
+
+
+@app.get("/demo/login")
+def demo_login_page() -> HTMLResponse:
+    return _login_page(status=200)
+
+
+@app.post("/demo/login")
+async def demo_login(request: Request) -> Response:
+    from urllib.parse import parse_qs
+
+    code = parse_qs((await request.body()).decode("utf-8", "replace")).get("code", [""])[0]
+    if not demo.ENABLED or not demo.code_ok(code):
+        return _login_page("Wrong code.")
+    resp = Response(status_code=303, headers={"Location": "/"})
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    resp.set_cookie("vf_demo", demo.cookie_value(), httponly=True, samesite="lax", secure=https)
+    return resp
+
+
+@app.exception_handler(demo.QueueFull)
+async def demo_queue_full(_request: Request, _exc: demo.QueueFull) -> JSONResponse:
+    return JSONResponse(
+        error_body(429, "one render at a time in the demo: wait for the current one", "Check the Jobs panel."),
+        status_code=429,
+    )
 
 
 def token_ok(supplied: str | None) -> bool:
@@ -171,7 +243,7 @@ LAN = {"enabled": False}  # set by --host 0.0.0.0
 def index(t: str = "") -> HTMLResponse:
     # On localhost the page carries the token (other sites cannot read it: same-origin policy).
     # On the LAN, the page itself needs the token link printed in the console.
-    if LAN["enabled"] and not token_ok(t):
+    if LAN["enabled"] and not demo.ENABLED and not token_ok(t):
         return HTMLResponse(
             "<h3>video-factory: open the link printed in the console (it contains the access token).</h3>", 401
         )
@@ -370,6 +442,7 @@ def onboarding() -> dict[str, Any]:
         "projects": len([p for p in PROJECTS.glob("*/script.json") if not p.parent.name.startswith("_")]),
         "rendered": len(paths.project_ids()),
         "demo": studio.demo_assets(),
+        "demo_mode": {"on": demo.ENABLED, "max_sec": demo.MAX_SEC},
     }
 
 
@@ -613,6 +686,8 @@ def write_script_job(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         if body.get(key):
             args += [flag, str(body[key])]
     if body.get("duration"):
+        if demo.ENABLED and int(body["duration"]) > demo.MAX_SEC:
+            raise HTTPException(400, f"the demo makes videos up to {demo.MAX_SEC} s")
         args += ["--duration", str(int(body["duration"]))]
     if body.get("platforms"):
         args += ["--platforms", ",".join(body["platforms"])]
@@ -653,6 +728,11 @@ def write_script_job(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
 def render_job(slug: str, body: dict[str, Any] = Body(default={})) -> dict[str, Any]:
     if not (PROJECTS / _slug_ok(slug) / "script.json").exists():
         raise HTTPException(404, "no script.json for that project")
+    if demo.ENABLED:
+        from pipeline import coldspots
+
+        if coldspots.estimate_sec(read_json(PROJECTS / slug / "script.json")) > demo.MAX_SEC + 5:
+            raise HTTPException(400, f"the demo renders up to {demo.MAX_SEC} s")
     args = ["make_video.py", f"projects/{slug}"]
     for key, flag in (("style", "--style"), ("aspect", "--aspect"), ("mood", "--mood")):
         if body.get(key):
@@ -1427,6 +1507,8 @@ def get_settings() -> dict[str, Any]:
     from publisher import official_apis
 
     view = settings.public_view()
+    if demo.ENABLED:  # no masked fragments either: only whether the server has the key
+        view["env"] = {k: {**v, "value": ""} if k in settings.SECRET_KEYS else v for k, v in view["env"].items()}
     sau_cookies = ROOT / "publisher" / "social-auto-upload" / "cookies"
     view["cookie_accounts"] = sorted(p.stem for p in sau_cookies.glob("*.json")) if sau_cookies.exists() else []
     view["api_status"] = official_apis.status()
