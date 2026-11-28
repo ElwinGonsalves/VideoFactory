@@ -134,6 +134,6 @@ The recipe is the `pitch-playbook` steering file, and the narration and shot lis
 
 ## Numbers
 
-- 54 commits since the first spec commit (49a7257), on `integration`.
-- 300 pytest tests, plus the browser checks `series_check.py`, `coldspot_check.py`, `edit_flow_check.py`, `vault_flow_check.py`, `nav_check.py` and `ui_audit.py`. The browser checks run with effects on and with `vf-calm=1`; `ui_audit.py` reported 61 of 61 views clean.
+- More than 50 commits on `integration` since the first spec commit (49a7257), each recording the checks it ran.
+- 301 pytest tests, plus the browser checks `series_check.py`, `coldspot_check.py`, `edit_flow_check.py`, `vault_flow_check.py`, `nav_check.py` and `ui_audit.py`. The browser checks run with effects on and with `vf-calm=1`; `ui_audit.py` reported 61 of 61 views clean.
 - `scripts/e2e_check.py` drives the full flow through the real API, LLM, vault and renderer, and ffprobes the MP4.
