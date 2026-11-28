@@ -23,4 +23,19 @@ The full product brief, with users, purpose, positioning and the operating conte
   - Nothing the user owns is deleted without approval.
   - Uploads default to unlisted.
   - The Halloween effects can always be turned off (see `haunt-safety.md`).
-- **Words the UI uses:** Operating Table (scripts), Stitching Room (editor), Boneyard (vault), Grimoire (series), Ghost Critic (cold spots), Studio Status Pill and Activity Drawer (jobs). Use these names in copy and docs.
+- **Words the UI uses** (from `NAV` in `components/Shell.tsx`), to be used in copy and docs:
+
+  | UI name | What it is |
+  | --- | --- |
+  | The Laboratory | Create |
+  | Operating Table | Render |
+  | Dracula's Vault | Library |
+  | The Séance | Ideas |
+  | The Horde | Batch |
+  | Witching Hour | Schedule |
+  | The Apothecary | Settings |
+  | The Stitching Room | Edit |
+  | The Grimoire | Series |
+  | The Boneyard | Assets |
+  | Ghost Critic | Cold spots |
+  | Studio Status Pill and Activity Drawer | Jobs |

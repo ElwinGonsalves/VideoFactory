@@ -58,10 +58,21 @@ video-factory is a creature stitched from independent open-source organs. Each d
 
 ## How Kiro built it
 
-- **Spec**: `.kiro/specs/studio-ui-v3/` holds the requirements (EARS), design and task list for the UI rebuild; each task traces to a requirement.
-- **Steering**: `.kiro/steering/video-factory.md` (always on) encodes the pipeline rules: audio first, safe zones, the QA-stills loop, approval before rendering ideas. `.kiro/steering/studio-ui.md` loads for `frontend/**` and points at `DESIGN.md`, the UI primitives and the test port.
-- **Hooks**: `.kiro/hooks/` rebuilds and runs the 4-viewport Playwright audit after frontend edits, and lints and tests Python on save.
-- **MCP**: the handanim whiteboard server (`.kiro/settings/mcp.example.json`; `bootstrap.py --mcp` writes your local copy).
+The full story, with the review loop, the parallel lanes and the experiments, is in [docs/HOW_WE_BUILT_IT_WITH_KIRO.md](docs/HOW_WE_BUILT_IT_WITH_KIRO.md). The screen-recording shot list and the pitch narration are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+
+- **Specs**: `.kiro/specs/` has one folder per feature (9 in all), each with requirements, design and tasks: the shared data model, the Stitching Room, the Grimoire, the Boneyard, the Ghost Critic, the series-to-Stitch flow, the haunted effects, the studio UI and the showcase. Every task cites the requirements and acceptance criteria it meets.
+- **Steering**:
+  - always on: `product.md`, `tech.md`, `structure.md` and `video-factory.md` (audio first, safe zones, the QA-stills loop, approval before rendering ideas);
+  - by file match: `studio-ui.md`, `haunt-safety.md` (flash limit, scare gates, off switches) and `assets-licensing.md` (the single licence gate);
+  - manual: `pitch-playbook.md`.
+- **Hooks** (v1 `.kiro/hooks/*.json`):
+  - licence check on every `script.json` or `edit.json` save;
+  - ruff plus the covering tests on every Python save;
+  - a secret guard that blocks a commit holding a `.env` value;
+  - the Haunt safety check;
+  - a gate after each spec task;
+  - the design detector and the 4-viewport UI audit.
+- **MCP**: our read-only `videofactory` server (`scripts/vf_mcp.py`: Boneyard and data search, series memory, Ghost Critic, asset check, ffprobe) and the handanim whiteboard server. See `.kiro/settings/mcp.example.json`; `bootstrap.py --mcp` writes your local copy.
 - **Design process**: the audit, critique and design-system work are in [docs/UX_AUDIT.md](docs/UX_AUDIT.md), the visual system in [DESIGN.md](DESIGN.md), product context in [PRODUCT.md](PRODUCT.md).
 
 ## What is in here
