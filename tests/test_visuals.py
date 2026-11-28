@@ -129,3 +129,16 @@ def test_auto_cues_use_riser_and_relative_level() -> None:
     files = [Path(c["file"]).stem for c in cues]
     assert "riser" in files and "chalk_draw" in files and "pop" in files
     assert all(0 < c["volume"] < 1.5 for c in cues)
+
+
+def test_thumbnail_background_skips_clips(tmp_path, monkeypatch) -> None:
+    from pipeline import thumbnail
+
+    pub = tmp_path / "public"
+    (pub / "assets" / "x" / "media").mkdir(parents=True)
+    for name in ("s00.mp4", "s01.jpg"):
+        (pub / "assets" / "x" / "media" / name).write_bytes(b"x")
+    monkeypatch.setattr(thumbnail, "STUDIO", tmp_path)
+    script = {"scenes": [{"visual": {"type": "video", "src": "assets/x/media/s00.mp4"}},
+                         {"visual": {"type": "image", "src": "assets/x/media/s01.jpg"}}]}  # fmt: skip
+    assert thumbnail.pick_background(tmp_path / "none.mp4", script, tmp_path, "x") == "assets/x/media/s01.jpg"

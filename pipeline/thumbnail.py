@@ -17,8 +17,9 @@ from pipeline.render import render_stills_batch
 def pick_background(mp4: Path, script: dict[str, Any], run_dir: Path, slug: str) -> str | None:
     """Prefer an archive image used in the video; else grab a mid-video frame (past the cover)."""
     for scene in script.get("scenes", []):
-        src = scene.get("visual", {}).get("src")
-        if src and (STUDIO / "public" / src).exists():
+        visual = scene.get("visual", {})
+        src = visual.get("src")  # the thumbnail draws bgSrc as an image, so a clip (editor uploads) cannot be it
+        if src and visual.get("type") != "video" and (STUDIO / "public" / src).exists():
             return src
     dest_dir = ASSETS / slug
     dest_dir.mkdir(parents=True, exist_ok=True)
