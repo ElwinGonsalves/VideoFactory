@@ -477,6 +477,13 @@ def test_api_flow(api, tmp_path) -> None:
     assert api.put(f"/api/series/{sid}/episodes/1", json={"stats": {"views": -1}}).status_code == 400
     assert api.put(f"/api/series/{sid}/episodes/1", json={"hook": "Mine"}).json()["log_source"] == "manual"
 
+    # a written episode keeps its number: discarding a planned one below it is refused (R8)
+    store.update_episode(sid, 3, status="written")
+    refused = api.post(f"/api/series/{sid}/episodes/discard", json={"numbers": [2]})
+    assert refused.status_code == 400 and "episode 3 is already written" in refused.json()["detail"]
+    assert [e["number"] for e in store.list_episodes(sid)] == [1, 2, 3, 4]
+    store.update_episode(sid, 3, status="planned")
+
     # discard planned only; data charts need the vault (a later step wires data sources in)
     assert api.post(f"/api/series/{sid}/episodes/discard", json={"numbers": [1, 2]}).json() == {"discarded": 1}
     assert (

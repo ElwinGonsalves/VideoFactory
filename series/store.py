@@ -317,13 +317,20 @@ def list_episodes(series_id: str) -> list[dict[str, Any]]:
 
 
 def discard_planned(series_id: str, numbers: list[int]) -> int:
-    """Delete planned episodes only; later episodes move down so the numbers stay 1..N. Returns how many went."""
+    """Delete planned episodes only; later episodes move down so the numbers stay 1..N. Returns how many went.
+
+    ValueError when a dropped number sits below a written episode, whose number must not change."""
     with db.connect() as conn:
         _require_series(conn, series_id)
         rows = conn.execute("SELECT number, status FROM episodes WHERE series_id=? ORDER BY number", (series_id,))
-        drop = {r["number"] for r in rows.fetchall() if r["number"] in set(numbers) and r["status"] == "planned"}
+        rows = rows.fetchall()
+        drop = {r["number"] for r in rows if r["number"] in set(numbers) and r["status"] == "planned"}
         if not drop:
             return 0
+        # R8: a written number is fixed, so refuse a discard that would close up the gap below it
+        fixed = max((r["number"] for r in rows if r["status"] != "planned"), default=0)
+        if min(drop) < fixed:
+            raise ValueError(f"episode {fixed} is already written; discarding {min(drop)} would renumber it")
         conn.executemany("DELETE FROM episodes WHERE series_id=? AND number=?", [(series_id, n) for n in drop])
         keep = [r["number"] for r in conn.execute("SELECT number FROM episodes WHERE series_id=? ORDER BY number",
                                                   (series_id,))]  # fmt: skip
