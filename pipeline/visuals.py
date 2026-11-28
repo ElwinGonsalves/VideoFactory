@@ -187,7 +187,8 @@ def ensure_concrete(
             out["draw_cues"] = [str(i)[:32] for i in v["items"][:4]]
         if v.get("text") and v.get("heading"):
             out["label"] = str(v["text"])[:60]
-    return _alternate(out, narration, look, prev) if prev and out["type"] == prev else out
+    out = _alternate(out, narration, look, prev) if prev and out["type"] == prev else out
+    return {**out, "punch_in": True} if v.get("punch_in") else out  # the Ghost Critic's add_motion survives
 
 
 def validate_script(script: dict[str, Any], look: str = "concept") -> list[str]:
