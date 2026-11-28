@@ -126,7 +126,7 @@ LoC calls run in the pool too, but the source's own lock serialises them with at
 | `GET /api/vault/sources` | — | `sources_status()` + `commercial_only` |
 | `PUT /api/vault/settings` | `{commercial_only?: bool, sources?: {name: bool}}` | the settings (through `settings.save_prefs`) |
 | `GET /api/vault/search` | `q, kinds=image,video, sources?, commercial?=1, limit?=12, orientation?` | the search result |
-| `POST /api/vault/fetch` | `{slug, record, target: "uploads" \| "media"}` | the fetched record. `uploads` is `projects/<slug>/uploads/vault/` (the editor); `media` is `projects/<slug>/assets/media/` (render-time) |
+| `POST /api/vault/fetch` | `{slug, record, target: "uploads" \| "media", commercial?: bool}` (`commercial` is the panel's switch, passed as `onPick`'s optional second argument; absent = the saved setting; the licence gate always runs) | the fetched record. `uploads` is `projects/<slug>/uploads/vault/` (the editor); `media` is `projects/<slug>/assets/media/` (render-time) |
 | `GET /api/vault/data/search` | `q, sources?` | data search |
 | `POST /api/vault/data/fetch` | `{source, id, entity}` | the data record |
 | `POST /api/vault/credits` | `{records: [...]}` | `{card: [lines], description: str}` (a preview) |

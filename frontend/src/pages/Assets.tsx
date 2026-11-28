@@ -37,7 +37,7 @@ export default function Assets() {
     vaultCredits(all).then(setCredits).catch(() => setCredits(null));
   }, [picked, charts]);
 
-  const pick = async (r: AssetRecord) => {
+  const pick = async (r: AssetRecord, opts?: {commercial: boolean}) => {
     if (r.kind === 'data') {
       setCharts((c) => [...c.filter((x) => x.id !== r.id), r]);
       toast(`Chart numbers ready: ${r.title}`, 'ok', 'Its citation is in the credits below.');
@@ -45,7 +45,7 @@ export default function Assets() {
     }
     if (!slug) return toast('Choose a project to bury it in first', 'err');
     try {
-      const rec = await vaultFetch(slug, r);
+      const rec = await vaultFetch(slug, r, 'uploads', opts?.commercial);
       setPicked((p) => [...p.filter((x) => x.id !== rec.id), rec]);
       toast(`Buried “${rec.title || rec.id}” in ${slug}`, 'ok', 'The Stitching Room lists it with your uploads.');
     } catch (err) {

@@ -33,9 +33,10 @@ export const vaultSources = () => api<{sources: VaultSource[]; commercial_only: 
 export const vaultSettings = (body: {commercial_only?: boolean; sources?: Record<string, boolean>}) =>
   api<{commercial_only: boolean; sources: Record<string, boolean>}>('/api/vault/settings', {method: 'PUT', body});
 
-/** Download a search result into a project: `uploads` for the editor, `media` for render-time scenes. */
-export const vaultFetch = (slug: string, record: AssetRecord, target: 'uploads' | 'media' = 'uploads') =>
-  api<AssetRecord>('/api/vault/fetch', {method: 'POST', body: {slug, record, target}, timeout: 120_000});
+/** Download a search result into a project: `uploads` for the editor, `media` for render-time scenes.
+ *  `commercial` is the search panel's switch (onPick's second argument); omitted = the saved setting. */
+export const vaultFetch = (slug: string, record: AssetRecord, target: 'uploads' | 'media' = 'uploads', commercial?: boolean) =>
+  api<AssetRecord>('/api/vault/fetch', {method: 'POST', body: {slug, record, target, commercial}, timeout: 120_000});
 
 export type Credits = {card: string[]; description: string};
 export const vaultPicks = (slug: string) => api<Credits & {records: AssetRecord[]}>(`/api/vault/picks/${encodeURIComponent(slug)}`);

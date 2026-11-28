@@ -10,7 +10,8 @@ import {ResultCard, SOURCE_LABEL} from './ResultCard';
 
 export type VaultSearchProps = {
   kinds: AssetKind[];
-  onPick(record: AssetRecord): void;
+  // the second argument is optional for callers: pass opts.commercial on to vaultFetch so NC picks work with the switch off
+  onPick(record: AssetRecord, opts?: {commercial: boolean}): void;
   commercialOnly?: boolean;
   compact?: boolean;
   initialQuery?: string;
@@ -114,7 +115,7 @@ export function VaultSearch({kinds, onPick, commercialOnly, compact, initialQuer
       </div>
       {kind !== 'data' && out?.results.length ? (
         <ul className={cx('grid gap-3', compact ? 'grid-cols-2 @lg:grid-cols-3' : 'grid-cols-2 @lg:grid-cols-3 @3xl:grid-cols-4')}>
-          {out.results.map((r) => <ResultCard key={r.id} record={r} compact={compact} onUse={() => onPick(r)} />)}
+          {out.results.map((r) => <ResultCard key={r.id} record={r} compact={compact} onUse={() => onPick(r, {commercial})} />)}
         </ul>
       ) : null}
       {kind === 'data' && data?.hits.length ? (

@@ -83,12 +83,15 @@ def fetch(body: dict[str, Any] = Body(...)) -> dict[str, Any]:
     target = body.get("target", "uploads")
     if target not in TARGETS:
         raise HTTPException(400, "target: uploads or media")
+    commercial = body.get("commercial")  # the search panel's switch; absent = the saved setting
+    if commercial is not None and not isinstance(commercial, bool):
+        raise HTTPException(400, "commercial: true or false")
     posted = body.get("record") if isinstance(body.get("record"), dict) else {}
     rec = vault.cached_result(str(posted.get("id", "")), str(posted.get("url", "")), str(posted.get("kind", "")))
     if rec is None:
         raise HTTPException(400, "pick a result from a search (this one is not in the last 24 h of searches)")
     try:
-        return dict(vault.fetch(rec, proj.joinpath(*TARGETS[target])))
+        return dict(vault.fetch(rec, proj.joinpath(*TARGETS[target]), commercial_only=commercial))
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from exc
     except vault.UnusableFile as exc:

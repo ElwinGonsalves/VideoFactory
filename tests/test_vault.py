@@ -356,6 +356,26 @@ def test_fetch_route_rebuilds_the_record_and_refuses_fakes(
     assert picks["card"] and picks["card"][0].startswith("Photo: Ann")
 
 
+def test_fetch_route_follows_the_panel_switch_for_nc(
+    client: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from PIL import Image
+
+    from media_pipeline import fetch_free_media as ffm
+
+    img = tmp_path / "nc.png"
+    Image.new("RGB", (8, 8)).save(img)
+    monkeypatch.setattr(ffm, "download_cached", lambda url, max_bytes=None: img)
+    q = {"q": "chess", "sources": "openverse", "commercial": "0"}
+    nc = next(r for r in client.get("/api/vault/search", params=q).json()["results"] if r["source_id"] == "ov2")
+    body = {"slug": "demo", "record": nc}
+    assert client.post("/api/vault/fetch", json={**body, "commercial": True}).status_code == 403
+    assert client.post("/api/vault/fetch", json=body).status_code == 403  # saved setting is commercial-safe
+    assert client.post("/api/vault/fetch", json={**body, "commercial": "no"}).status_code == 400
+    got = client.post("/api/vault/fetch", json={**body, "commercial": False})
+    assert got.status_code == 200 and got.json()["license_code"] == "cc-by-nc"
+
+
 def test_credits_and_data_routes(client: Any) -> None:
     chart = client.post("/api/vault/data/fetch", json={"source": "worldbank", "id": "SP.DYN.LE00.IN", "entity": "IND"})
     assert chart.status_code == 200
