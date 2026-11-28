@@ -20,7 +20,7 @@ LABEL = {p: p.title() for p in PAGES}
 # a heading only that page renders, so a stuck page (old content under the new h1) is caught
 MARK = {"create": "Stitch a new video", "render": "The slab", "ideas": "Find the next video", "batch": "Feed the lab a spreadsheet",
         "library": "The vault", "schedule": "Pre-Flight", "settings": "Brain & spend",
-        "edit": "Stitch your own footage", "series": "Plan a series", "assets": "Dig up public media"}  # fmt: skip
+        "edit": "Stitch your own footage", "series": "Your series", "assets": "Dig up public media"}  # fmt: skip
 
 
 def main() -> int:
