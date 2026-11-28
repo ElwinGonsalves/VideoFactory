@@ -144,6 +144,7 @@ def test_text_heavy_edges_and_cut_text_keeps_narration() -> None:  # AC 3
 
 def test_low_motion_rules_and_fixes() -> None:
     assert not spots(script(scene("Short line.", "image", src="a.jpg", hold=6)), kind="low_motion")  # Ken Burns moves
+    assert not spots(script(scene("Short line.", "image", hold=6)), kind="low_motion")  # make_video fetches the photo
     still = script(scene(), scene("Short line.", "image", src="a.jpg", ken_burns="none", hold=4.5))
     sp = spots(still, kind="low_motion")[0]
     assert sp["severity"] == "chilly"

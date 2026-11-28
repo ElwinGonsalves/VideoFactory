@@ -92,9 +92,7 @@ def _vtype(scene: dict[str, Any]) -> str:
     from pipeline.visuals import CONCRETE
 
     v = scene.get("visual") or {}
-    kind = str(v.get("type") or "headline")
-    if kind == "image" and not v.get("src"):
-        return "headline"  # the renderer draws a headline-style scene when no photo was found
+    kind = str(v.get("type") or "headline")  # an image without src stays an image: make_video fetches its photo
     return kind if kind in CONCRETE or kind in TEXT_FIRST else "headline"
 
 
@@ -402,7 +400,7 @@ def apply_fix(script: dict[str, Any], spot: dict[str, Any], fix: dict[str, Any])
         used = {str((x.get("visual") or {}).get("icon")) for j, x in enumerate(scenes) if j != i}
         s["visual"] = ensure_concrete(v, s.get("narration", ""), look, used=used, index=i, prev=prev)
     elif kind == "add_motion":
-        if v.get("type") == "image" and v.get("src"):
+        if v.get("type") == "image":
             v["ken_burns"] = "in"
         else:
             v["punch_in"] = True
@@ -425,7 +423,7 @@ def apply_fix(script: dict[str, Any], spot: dict[str, Any], fix: dict[str, Any])
         if vt == "video":
             dur = max(0.0, float(spot["end"]) - float(spot["start"]))
             second["visual"] = {**v, "trim_start": round(float(v.get("trim_start") or 0) + dur * words(a) / total, 2)}
-        elif vt == "image" and v.get("src"):
+        elif vt == "image":
             second["visual"] = {**v, "ken_burns": _opposite(v.get("ken_burns"))}
         else:
             used = {str((x.get("visual") or {}).get("icon")) for x in scenes}
