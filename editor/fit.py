@@ -6,9 +6,11 @@ Under it: up to 1.5 s of hold on photo/clip scenes, then one 3 s filler card if 
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 WPS = 2.6  # words per second at +0%
+SPOKEN = re.compile(r"[^\W_]+(?:['’][^\W_]+)*")
 GAP = 0.25  # make_voice_and_subs.SCENE_GAP_SEC
 TAIL = 0.5  # mix_music_and_sfx.TAIL_SEC
 MAX_RATE = 15
@@ -24,8 +26,13 @@ def rate_pct(rate: str) -> int:
         return 0
 
 
+def spoken_words(line: str) -> int:
+    """Words as TTS says them: "Study-Study gives (3,3)" is 5, not 3 (numbers and joined words are read out)."""
+    return len(SPOKEN.findall(line))
+
+
 def speech_sec(lines: list[str], rate: int) -> float:
-    words = sum(len(x.split()) for x in lines)
+    words = sum(spoken_words(x) for x in lines)
     return words / (WPS * (1 + rate / 100)) + GAP * max(0, len(lines) - 1)
 
 
@@ -57,7 +64,7 @@ def plan_fit(
             narration = speech_sec(lines, r)
         if narration + extra > limit:
             keep = list(range(len(lines)))
-            for i in sorted(keep, key=lambda i: -len(lines[i].split())):
+            for i in sorted(keep, key=lambda i: -spoken_words(lines[i])):
                 if speech_sec([lines[j] for j in keep], r) + extra <= limit or len(keep) <= 1:
                     break
                 keep.remove(i)

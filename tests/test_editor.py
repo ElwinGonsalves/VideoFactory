@@ -272,6 +272,11 @@ def test_fit_speeds_up_then_suggests_cuts_longest_first() -> None:
     assert fit.speech_sec(kept, 15) + fit.TAIL <= 45
 
 
+def test_spoken_words_count_numbers_and_joined_words() -> None:
+    assert fit.spoken_words("Study‑Study gives (3,3), Player 1’s score") == 8
+    assert fit.spoken_words("It's a 2×2 table") == 5
+
+
 def test_fit_holds_never_pass_the_target() -> None:
     lines = ["short line here now"] * 6
     for target in (15, 45, 60):
