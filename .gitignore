@@ -78,6 +78,7 @@ frontend/dist/
 # Vault search cache and users' uploaded files (stay on disk, never committed)
 vault/cache/
 projects/*/uploads/
+projects/*/.coldspots/
 # Browser test projects (scripts/edit_flow_check.py)
 projects/edit-flow-*/
 # Series planner job output (proposals, suggested concept maps), rewritten on every run

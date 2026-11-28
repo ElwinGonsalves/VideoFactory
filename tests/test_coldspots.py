@@ -198,3 +198,70 @@ def test_forty_scenes_check_fast() -> None:
     t = time.perf_counter()
     cs.check(s)
     assert time.perf_counter() - t < 0.3
+
+
+# ------------------------------------------------------------------ API
+def test_api_check_fix_stale_busy_and_undo(tmp_path: Any, monkeypatch: Any) -> None:  # AC 5, 6
+    import json
+    import os
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from ui import routes_coldspots, server
+
+    monkeypatch.setattr(routes_coldspots, "PROJECTS", tmp_path)
+    monkeypatch.setattr(server.jobs, "jobs", {})
+    proj = tmp_path / "why-99"
+    proj.mkdir()
+    items = ["cheap looking price", "left digit wins", "nine is small", "brain rounds down", "shops know", "you buy"]
+    body = script(scene("In this video we will talk about why prices end in 99 and trick you.", beat="hook"),
+                  scene(vtype="bullets", items=items, hold=6), scene(), scene())  # fmt: skip
+    raw = json.dumps(body, indent=4).encode()  # not the router's own format: undo must give these exact bytes back
+    (proj / "script.json").write_bytes(raw)
+    c = TestClient(server.app, base_url="http://127.0.0.1:8765")
+    h = {"X-VF-Token": server.TOKEN}
+    assert c.get("/api/coldspots/why-99").status_code == 401
+    assert c.get("/api/coldspots/nope", headers=h).status_code == 404
+    assert c.get("/api/coldspots/bad slug", headers=h).status_code == 400
+    r = c.get("/api/coldspots/why-99", headers=h).json()
+    assert r["timing"] == "estimated" and r["disclaimer"] == cs.DISCLAIMER and r["can_undo"] is False
+    assert {"s0-slow_hook", "s1-text_heavy"} <= {x["id"] for x in r["spots"]}
+    for bad in ({"spot_id": "s0-slow_hook", "fix": "rm_rf"}, {"spot_id": "../x", "fix": "cut_text"}):
+        assert c.post("/api/coldspots/why-99/fix", json=bad, headers=h).status_code == 400
+    assert c.post("/api/coldspots/why-99/fix", json={"spot_id": "s1-text_heavy", "fix": "drop_filler"},
+                  headers=h).status_code == 409  # fmt: skip
+    monkeypatch.setattr(server.jobs, "jobs", {"j": SimpleNamespace(meta={"slug": "why-99"}, status="running")})
+    busy = c.post("/api/coldspots/why-99/fix", json={"spot_id": "s1-text_heavy", "fix": "cut_text"}, headers=h)
+    assert busy.status_code == 409 and "render" in busy.json()["detail"]
+    monkeypatch.setattr(server.jobs, "jobs", {})
+    done = c.post("/api/coldspots/why-99/fix", json={"spot_id": "s1-text_heavy", "fix": "cut_text"}, headers=h).json()
+    assert done["script"]["scenes"][1]["visual"]["items"] == items[:3] and done["report"]["can_undo"]
+    assert "s1-text_heavy" not in {x["id"] for x in done["report"]["spots"]}
+    assert c.post("/api/coldspots/why-99/fix", json={"spot_id": "s1-text_heavy", "fix": "cut_text"},
+                  headers=h).status_code == 409  # stale click  # fmt: skip
+    back = c.post("/api/coldspots/why-99/undo", headers=h)
+    assert back.status_code == 200 and (proj / "script.json").read_bytes() == raw
+    assert c.post("/api/coldspots/why-99/undo", headers=h).status_code == 404
+    # measured once a voice run is newer than script.json, estimated again after the next edit
+    timing = proj / "assets" / "timing.json"
+    timing.parent.mkdir()
+    timing.write_text(json.dumps(measured([3, 6, 5, 5])), encoding="utf-8")
+    st = (proj / "script.json").stat().st_mtime
+    os.utime(timing, (st + 5, st + 5))
+    m = c.get("/api/coldspots/why-99", headers=h).json()
+    assert m["timing"] == "measured" and m["scenes"][1]["end"] == 9
+    os.utime(timing, (st - 5, st - 5))
+    assert c.get("/api/coldspots/why-99", headers=h).json()["timing"] == "estimated"
+
+
+def test_undo_rotates_ten_slots(tmp_path: Any, monkeypatch: Any) -> None:
+    from ui import routes_coldspots
+
+    proj = tmp_path / "p"
+    proj.mkdir()
+    for i in range(12):
+        routes_coldspots._push_undo(proj, f"v{i}".encode())
+    files = sorted((proj / ".coldspots").glob("undo-*.json"))
+    assert len(files) == 10 and routes_coldspots._stack(proj)[-1] == 1  # slots 0 and 1 were overwritten
+    assert (proj / ".coldspots" / "undo-1.json").read_bytes() == b"v11"

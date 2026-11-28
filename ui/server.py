@@ -1557,9 +1557,9 @@ def smoke() -> dict[str, Any]:
 # `python ui/server.py` runs this file as __main__; the routers' lazy `from ui import server` must get this
 # module (and its JobManager), not a second copy.
 sys.modules.setdefault("ui.server", sys.modules[__name__])
-from ui import routes_edit, routes_series, routes_vault  # noqa: E402
+from ui import routes_coldspots, routes_edit, routes_series, routes_vault  # noqa: E402
 
-for _r in (routes_edit, routes_series, routes_vault):
+for _r in (routes_coldspots, routes_edit, routes_series, routes_vault):
     app.include_router(_r.router)
 
 
