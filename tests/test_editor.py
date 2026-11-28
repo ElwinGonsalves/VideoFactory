@@ -391,6 +391,31 @@ def test_router_validation_and_flow(projects: Path, monkeypatch: pytest.MonkeyPa
     assert c.put(f"/api/edit/{slug}", json={"pins": {aid: 99}}, headers=h).status_code == 400
     assert c.put(f"/api/edit/{slug}", json={"pins": {aid: 1}}, headers=h).json()["pins"] == {aid: 1}
     assert c.post(f"/api/edit/{slug}/build", json={}, headers=h).status_code == 400  # not planned yet
+
+
+def test_script_or_style_change_needs_a_new_plan(projects: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    from common import slugs
+    from ui import server
+
+    monkeypatch.setattr(slugs, "existing_slugs", lambda: set())
+    c = TestClient(server.app, base_url="http://127.0.0.1:8765")
+    h = {"X-VF-Token": server.TOKEN}
+    slug = c.post("/api/edit", json={"title": "Stale plan"}, headers=h).json()["slug"]
+    c.put(f"/api/edit/{slug}", json={"script_text": SCRIPT, "target_sec": 30}, headers=h)
+    plan.run_plan(slug, use_llm=False, transcribe=False)
+    planned = c.get(f"/api/edit/{slug}", headers=h).json()
+    assert planned["status"] == "planned" and planned["matches"]
+    same = c.put(f"/api/edit/{slug}", json={"script_text": SCRIPT, "target_sec": 35}, headers=h).json()
+    assert same["status"] == "planned" and same["lines"] == planned["lines"]  # unchanged text keeps the plan
+    edited = c.put(f"/api/edit/{slug}", json={"script_text": "A new first line. " + SCRIPT}, headers=h).json()
+    assert edited["status"] == "draft" and edited["matches"] == [] and edited["fit"] == {}
+    assert c.post(f"/api/edit/{slug}/build", json={}, headers=h).status_code == 400
+    plan.run_plan(slug, use_llm=False, transcribe=False)
+    restyled = c.put(f"/api/edit/{slug}", json={"style": "kinetic_type"}, headers=h).json()
+    assert restyled["status"] == "draft" and restyled["matches"] == []
+    assert c.post(f"/api/edit/{slug}/build", json={}, headers=h).status_code == 400
     assert c.post(f"/api/edit/{slug}/decisions", json={"decisions": [{"id": "r0", "status": "approved"}]},
                   headers=h).status_code == 400  # fmt: skip
     rec = {"id": "wikimedia:x", "kind": "image", "origin": "vault", "source": "wikimedia", "license": "CC BY-ND 4.0",

@@ -85,7 +85,13 @@ def update(slug: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         new = project.validate_update(plan, body)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
-    if (
+    if "lines" not in body and new.get("script_text") == plan.get("script_text"):
+        new["lines"] = plan.get("lines", [])  # an unchanged save (textarea blur) keeps the planned lines
+    if new.get("lines") != plan.get("lines") or new.get("style") != plan.get("style"):
+        # matches and fit index the old lines and style; Plan it must run again before Stitch (recommendations
+        # stay so the plan run remembers approved/rejected decisions)
+        new.update(status="draft", matches=[], fit={})
+    elif (
         any(k in body for k in ("script_text", "lines", "target_sec", "aspect", "style", "voice"))
         and new.get("status") == "built"
     ):
