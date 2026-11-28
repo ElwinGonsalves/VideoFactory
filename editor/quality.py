@@ -225,7 +225,9 @@ def near_duplicates(visuals: list[dict[str, Any]]) -> list[tuple[str, str, int]]
             continue
         for b in seen:
             d = hamming(h, b["quality"]["phash"])
-            if d <= NEAR_DUP_BITS:
+            ra = (a.get("width") or 1) / max(1, a.get("height") or 1)
+            rb = (b.get("width") or 1) / max(1, b.get("height") or 1)
+            if d <= NEAR_DUP_BITS and abs(ra - rb) / max(ra, rb) <= 0.05:  # a copy keeps its shape
                 out.append((a["id"], b["id"], d))
                 break
         else:

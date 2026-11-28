@@ -172,6 +172,17 @@ def build(slug: str, *, force: bool = False) -> dict[str, Any]:
     if sum(extra) > budget:
         k = budget / sum(extra)
         extra = [round(e * k, 3) for e in extra]
+    # the plan's holds came from a words-per-second estimate; top them up from the measured time left
+    room = [i for i in range(n) if script["scenes"][i].get("asset")]
+    while room and total + sum(extra) < limit - 2.0:
+        grew = False
+        for i in room:
+            step = min(0.5, fit.MAX_HOLD - extra[i], limit - 2.0 - total - sum(extra))
+            if step > 0.01:
+                extra[i] = round(extra[i] + step, 3)
+                grew = True
+        if not grew:
+            break
     grid, offset = _beat_grid(plan, limit)
     snapped = 0
     if grid:

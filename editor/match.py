@@ -38,8 +38,13 @@ def _text(a: dict[str, Any]) -> str:
     return " ".join([a.get("description", ""), " ".join(a.get("tags") or []), a.get("note", ""), a.get("title", "")])
 
 
+def _stems(text: str) -> set[str]:
+    """Content words with a plural 's' removed ("suspects" and "suspect" match)."""
+    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in _tokens(text) - STOPWORDS}
+
+
 def jaccard(a: str, b: str) -> float:
-    x, y = _tokens(a) - STOPWORDS, _tokens(b) - STOPWORDS
+    x, y = _stems(a), _stems(b)
     return len(x & y) / len(x | y) if x and y else 0.0
 
 
