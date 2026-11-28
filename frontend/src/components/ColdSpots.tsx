@@ -126,7 +126,7 @@ function Timeline({report, effects, motion}: {report: ColdReport; effects: boole
     <div className="mt-3 overflow-x-auto pb-1">
       <div role="group" aria-label={`Timeline: ${report.scenes.length} scenes, ${total.toFixed(1)} s`} className="relative h-16 min-w-[36rem] rounded-md bg-lab-950">
         {report.scenes.map((sc) => (
-          <div key={sc.index} className="absolute inset-y-0 overflow-hidden border-r border-lab-600 px-1 pt-1 text-[0.6875rem] leading-tight text-fog" style={{left: pct(sc.start), width: pct(sc.end - sc.start)}} title={`Scene ${sc.index + 1}: ${sc.type}, ${(sc.end - sc.start).toFixed(1)} s`}>
+          <div key={sc.index} className="absolute inset-y-0 truncate border-r border-lab-600 px-1 pt-1 text-[0.6875rem] leading-tight text-fog" style={{left: pct(sc.start), width: pct(sc.end - sc.start)}} title={`Scene ${sc.index + 1}: ${sc.type}, ${(sc.end - sc.start).toFixed(1)} s`}>
             <span className="font-semibold text-bone tabular">{sc.index + 1}</span> {sc.type}
           </div>
         ))}
