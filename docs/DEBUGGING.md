@@ -144,6 +144,24 @@ Never commit `publisher/**/cookies/`. `.gitignore` excludes them; check with `gi
 | A job seems stuck | Open the Status Pill → Activity Drawer → **Show log** for its live output; **Cancel** kills the whole process tree (Chrome + FFmpeg). Logs persist in `ui/logs/<job>.log` |
 | Renders wait in "queued" | By design: renders, analyses and approvals run one at a time to protect GPU, RAM and Chrome |
 
+## Public asset vault (the Boneyard)
+
+Run `python scripts/vault_check.py` for one live search per source. It prints `ok N` or the skip reason and never prints a key.
+
+| Symptom | Fix |
+| --- | --- |
+| `rate limited, paused 10 min` | The source answered HTTP 429. The vault skips it for 10 minutes (per server process) and other sources keep working. Pixabay allows 100 requests per 60 s, Openverse 100/min and 1,000/day, Freesound 60/min |
+| `loc.gov sent a bot-check page, paused 1 h` | loc.gov answers some automated clients with a Cloudflare challenge. The vault does not try to get past it; Library of Congress results come back when loc.gov stops challenging this machine |
+| `key rejected: check PIXABAY_API_KEY in Settings` | The key is wrong or revoked. Replace it on the Boneyard's Sources panel (write-only) or in `.env` |
+| `PIXABAY_API_KEY is not set` / `FREESOUND_API_KEY is not set` | Optional keys. Without them those sources are skipped |
+| Smithsonian says `using DEMO_KEY (low limits)` | Without `DATA_GOV_API_KEY` the public `DEMO_KEY` is used: 30 requests/hour, 50/day per IP. Get a free key at https://api.data.gov/signup/ |
+| Freesound never appears | Its API is non-commercial only, so it is skipped while **Commercial-safe only** is on. Turn the switch off for videos you do not monetise |
+| `N hidden: unclear licence or non-commercial` | Results with no clear licence, ND, Sampling+ or no landing page are never shown; NC is hidden with commercial-safe on |
+| An OWID chart says `licence unclear for this chart's data` | One of the chart's data origins is not openly licensed (for example "JSTOR terms"). Pick another chart or the World Bank indicator |
+| `timed out after 20 s` | The source was slow. Its answer still lands in the cache in the background, so the next search usually has it |
+| A result card shows a placeholder instead of a preview | Some collections refuse hotlinked previews (ids.si.edu rejects headless browsers). The file still downloads when you pick it |
+| Stale results | Searches are cached 24 h in `vault/cache/` (gitignored); a new query wording fetches fresh |
+
 ## Language model (Gemini / Ollama / OpenAI-compatible)
 
 | Symptom | Fix |

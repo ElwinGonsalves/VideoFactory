@@ -8,9 +8,26 @@ The editor and planner call `vault.*` in-process (Python) or `/api/vault/*` (bro
 
 **Stack (locked).** `requests`, `concurrent.futures.ThreadPoolExecutor(max_workers=4)`, stdlib `csv` and `json`, plus `common.assets` and `media_pipeline.fetch_free_media.download_cached`. Frontend: React + Tailwind primitives. No new dependencies.
 
-## Source terms (checked 2026-11-27)
+## Source terms (checked 2026-11-27, re-checked 2026-11-28)
 
-Lane C re-checks each linked page once before merging and updates this table if anything changed.
+**Re-check on 2026-11-28** (task 1). Pages read and one light live request per API:
+
+| Source | Checked at | Result | Decision |
+| --- | --- | --- | --- |
+| Openverse | `x-ratelimit-*` headers on `api.openverse.org/v1/images/` | 100/min burst, 1,000/day anonymous: unchanged. `license_type=commercial` still returns ND items, so the request uses `license=cc0,pdm,by,by-sa,by-nc,by-nc-sa` and the gate hides NC | keep |
+| Wikimedia Commons | [API etiquette](https://www.mediawiki.org/wiki/API:Etiquette) | unchanged | keep |
+| NASA | [Media usage guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) | unchanged for media: not copyrighted in the US, no endorsement, no logos, third-party items marked with the holder's name. New section on AI ("SI") products: do not attribute generated claims to NASA. We credit NASA as the media source only | keep |
+| Smithsonian | [api.data.gov developer manual](https://api.data.gov/docs/developer-manual/) | key 1,000/hour; `DEMO_KEY` 30/hour and 50/day per IP (the live answer reported `X-Ratelimit-Limit: 10`) | keep, CC0 only |
+| Library of Congress | [Working within limits](https://www.loc.gov/apis/json-and-yaml/working-within-limits/) | 20/min JSON, 1 h block: unchanged. loc.gov answered this machine's automated requests with a Cloudflare bot-check page (HTTP 403) | keep; the vault never bypasses the check, it pauses LoC for 1 h with the reason "loc.gov sent a bot-check page" |
+| Internet Archive | [Terms](https://archive.org/about/terms.php) | unchanged; search ~7 s and each metadata call ~8 s | keep; skip the metadata call for rows the gate blocks, ask for at most 6 rows |
+| Pixabay | [API docs](https://pixabay.com/api/docs/) | 100 per 60 s per key (headers), 24 h caching, no permanent hotlinking, show the source: unchanged. `webformatURL` is now a temporary `pixabay.com/get/` URL that answered 429 to a page of thumbnails | keep; thumbnails use `previewURL` (cdn.pixabay.com) |
+| Freesound | [API terms](https://freesound.org/help/tos_api/) | free access licence; commercial use of the API "negotiated on a case by case basis" | keep, non-commercial only |
+| Our World in Data | [FAQs](https://ourworldindata.org/faqs) | OWID's own work is CC BY 4.0, but most data is third-party under its own licence; the indicator metadata (`origins[].license`) states it. Example: "life-expectancy" includes an origin under "JSTOR terms" | keep; a chart is usable only when every origin's licence passes `license_allowed(..., True)` and it is not `nonRedistributable` |
+| World Bank | WDI source endpoint (`/v2/sources/2`) and [data licences](https://datacatalog.worldbank.org/public-licenses) | WDI CC BY 4.0, 1,498 indicators | keep |
+
+No source was dropped. The same table, for users, is in `docs/VAULT_SOURCES.md`.
+
+The original table from 2026-11-27 follows.
 
 | Source | Endpoint | Auth | Rate limit | Terms that matter | Decision |
 | --- | --- | --- | --- | --- | --- |
@@ -149,6 +166,17 @@ LoC calls run in the pool too, but the source's own lock serialises them with at
   The panel has a search field, kind tabs and source chips (status dot: volt = ready, candle = key missing or DEMO_KEY, blood = rate-limited, muted = off), plus the commercial-safe switch. Results are a responsive grid of `ResultCard`s: image or video poster, title, author, licence badge, source label (required for Pixabay), and a "Use" button. A footer shows "N hidden: unclear licence or non-commercial", with an explanation popover.
 - **Boneyard page:** `VaultSearch`, plus `SourcesPanel` (per-source terms, rate limit, key status, an on/off switch, and "Add key", which goes to the existing secrets endpoint), plus a `CreditsPreview` for a chosen project.
 - **Wording:** each licence badge has a plain-language title, for example "CC BY: credit required, commercial OK". The theme stays playful but clear: "Exhume" on the search button, with the aria-label "Search". Audio results have a native `<audio controls preload="none">`. Under reduced motion, nothing animates.
+
+## Changes made while building (2026-11-28)
+
+- **Fetch re-derivation** uses only the 24 h search cache (`vault.cached_result(id, url, kind)`), not per-source `lookup` calls. Every result shown came from a search, so it is in the cache; one rule is simpler than two.
+- **LoC** makes the search call only (no item calls); rights come from `rights_advisory` in the search answer.
+- **Openverse and Freesound** always request NC licences too; the gate hides them with commercial-safe on and counts them in `blocked` (AC 3).
+- **Data source registry**: `owid` and `worldbank` are in `vault.sources.DATA_SOURCES`, so they share the rate limiter and appear in `sources_status` (10 sources).
+- **Extra route** `GET /api/vault/picks/{slug}`: the records already fetched into a project and their credits, so the Boneyard's Credits preview survives a reload.
+- **Fetch target folders**: `uploads` is `projects/<slug>/uploads/vault/`, `media` is `projects/<slug>/assets/media/`. Downloads with a `.bin` suffix (Smithsonian, Pixabay) get a real extension from PIL; a file PIL cannot read answers 422.
+- **Search cache key** gains `RAW_VERSION`, bumped when an adapter's raw shape changes.
+- **Not done**: ffprobe validation of downloaded audio and video (only images are checked), Freesound OAuth originals, Pixabay full-HD URLs.
 
 ## Edge cases
 

@@ -143,7 +143,16 @@ Normalizers clip every string, coerce chart values to numbers, drop invalid visu
 
 - **Asset record** (`common/assets.py`). One dict for every upload, vault result and generated asset. It keeps the old `attribution.json` fields (`source`, `title`, `author`, `license`, `url`, `page_url`, `file`, `type`, `query`) and adds `id`, `kind`, `origin`, `license_code`, `commercial_ok`, `attribution_required`, `credit`, size/duration fields, `description` and a `data` payload for charts. `make_record` strips `key`/`api_key`/`token`/`client_id` from stored URLs. `license_allowed(code, commercial_only)` is the only licence gate: unknown, ND and Sampling+ never pass, and NC passes only with commercial-safe off. `apply_credits` adds one silent 2.5 s credits card when a used record needs attribution, and `build_meta` appends `credits_block` to the description.
 - **Series tables** in `data/projects.db`: `series` (bible JSON), `series_concepts` (prerequisites), `episodes` (the log). They are created with `CREATE TABLE IF NOT EXISTS`, so an old database upgrades in place. Views and likes stay in `analytics`. CRUD and validation live in `series/store.py`.
-- **Vault** (`vault/`): `search`, `fetch`, `data_search`, `data_fetch`, `sources_status`. Sources run on 4 threads with a 20 s budget. A failing or slow source is listed in `skipped`, never raised. Results are cached for 24 h in `vault/cache/` (gitignored). The registry is `vault/sources.py`: Wikimedia, Internet Archive and NASA so far.
+- **Vault** (`vault/`): `search`, `fetch`, `data_search`, `data_fetch`, `sources_status`. Sources run on 4 threads with a 20 s budget. A failing or slow source is listed in `skipped`, never raised. Results are cached for 24 h in `vault/cache/` (gitignored). The registry is `vault/sources.py`; terms and limits per source are in [VAULT_SOURCES.md](VAULT_SOURCES.md).
+
+## Public asset vault, the Boneyard (Kiro spec `public-asset-vault`)
+
+- **Sources.** Media: Openverse, Wikimedia Commons, NASA, Smithsonian (CC0 only), Library of Congress, Internet Archive, Pixabay (`PIXABAY_API_KEY`) and Freesound (`FREESOUND_API_KEY`; its API is non-commercial, so it is skipped while commercial-safe is on). Data: Our World in Data and World Bank WDI (`vault/data/`). One adapter per source in `vault/adapters/`.
+- **Network.** Every call goes through `vault/http.get_json`: a per-source minimum interval behind a lock (LoC 3.5 s, Freesound 1.1 s, Pixabay 0.7 s, others 0.3 s), a 20 s timeout, a 10 min pause after HTTP 429, a 1 h pause when loc.gov answers with its bot-check page. Errors carry a reason, never the URL, so a keyed URL never reaches a log, a cache file or the browser. Keys go in headers where the API allows it (Freesound, Smithsonian); Pixabay requires a query parameter, which is kept out of cache keys and records.
+- **Licence gate.** Every result goes through `make_record` and `license_allowed`. Blocked records are only counted. `POST /api/vault/fetch` never trusts the posted record: it rebuilds it from the 24 h search cache by `id` and `url`, so a page cannot post a faked licence. OWID charts pass only when every data origin's licence passes the gate.
+- **Render time.** `fetch_free_media.fetch` (used by `fetch_scene_media`) searches through `vault.search` with the current commercial-safe setting and downloads through `vault.fetch`, so archive photos in rendered videos carry `license_code` and `credit`.
+- **API** (`ui/routes_vault.py`): `GET sources`, `PUT settings`, `GET search`, `POST fetch`, `GET picks/{slug}`, `GET data/search`, `POST data/fetch`, `POST credits`, all under `/api/vault`.
+- **UI.** `#/assets` (The Boneyard): the full `VaultSearch` (kind tabs, source chips, commercial-safe switch, shape, data rows), picks into a project's `uploads/vault/`, a credits preview, and a sources panel with on/off switches and write-only key fields.
 - **Seams**: `ui/routes_{edit,series,vault}.py` (`/api/<area>/ping`, `GET /api/vault/search`), the pages `#/edit`, `#/series` and `#/assets`, `frontend/src/lib/types-shared.ts`, and `components/vault/VaultSearch.tsx` with fixed props.
 
 ## Own-assets editor (Kiro spec `own-assets-editor`, page `#/edit`, "The Stitching Room")
@@ -280,6 +289,7 @@ See `docs/SCHEDULER.md`. Tables: `jobs`, `uploads`, `events`, and `posts` (share
 | TTS per scene | sha256(engine, voice, rate, text) | `audio_pipeline/cache/*.wav` |
 | Music loudness | sha256(file bytes) | `audio_pipeline/cache/music_lufs.json` |
 | Archive media | sha256(url) | `media_pipeline/cache/` |
+| Vault searches (24 h), data lists (30 d), data series (7 d) | sha256(version, source, kind, query, orientation, limit); never a key | `vault/cache/` (gitignored) |
 | Remotion bundle | webpack cache | `studio/node_modules/.cache` |
 
 ## UI security
