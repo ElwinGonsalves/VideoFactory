@@ -2,6 +2,8 @@
 
 Open-source credits and licence notes: [CREDITS.md](CREDITS.md).
 
+**Kiroween 2025 entry, category: Frankenstein.** Demo video: YouTube link TBD (not uploaded yet). Hosted app: see the URL and access code in the Devpost form (setup in [docs/DEPLOY.md](docs/DEPLOY.md)). Pitch narration: [docs/PITCH_SCRIPT.md](docs/PITCH_SCRIPT.md).
+
 Local video and Shorts production with a web UI. Type a topic (or paste reference videos to learn a style from), approve the ideas you like, and get a captioned, music-ducked, -14 LUFS H.264/AAC MP4 at 9:16, 16:9 or 1:1, with a code-rendered thumbnail and AI titles/hashtags, ready to upload (unlisted by default) to YouTube, Instagram or TikTok, now or on a schedule.
 
 No Pexels and no paid APIs required. Voices come from Edge-TTS (free) or Kokoro (local, GPU), captions from faster-whisper (local, GPU), music from a bundled royalty-free library with Archive.org/Wikimedia fallbacks, sound effects are synthesized locally, footage comes from Wikimedia Commons, Archive.org and NASA (keyless), rendering from Remotion, Manim, handanim or explainroo (local). Writing (ideas, scripts, metadata) uses the Gemini free tier by default, Groq or OpenRouter free models, Ollama for fully offline, or any OpenAI-compatible endpoint; if one fails (bad key, used-up quota) the next one with a key takes over. Uploads use browser cookies via social-auto-upload, or the official APIs once your apps are approved.
@@ -18,7 +20,7 @@ cd video-factory
 
 The first run creates `.venv`, installs Remotion and builds the studio UI (the minimum, a few minutes), then opens http://127.0.0.1:8765. Later runs start straight away. `.\start.ps1 -Full` also installs the optional extras (CUDA libraries for Kokoro and Whisper, the Explainroo/OpenMontage/clipper engines, the uploader, the music library, agent skills); `.\start.ps1 -Port 8766 -NoBrowser` picks another port.
 
-The first-run guide offers **Judge Demo Mode**, which needs no API key: a sample Short, a sample Style Blueprint and a sample Batch preview. To write your own scripts, paste a free Gemini key in step 2 (or later in **Settings**), or point it at Ollama. Full walkthrough: [docs/FIRST_VIDEO_GUIDE.md](docs/FIRST_VIDEO_GUIDE.md).
+Copy `.env.example` to `.env` to set keys (all optional; `GEMINI_API_KEY` or `GROQ_API_KEY` is needed to write scripts). The first-run guide offers **Judge Demo Mode**, which needs no API key: a sample Short, a sample Style Blueprint and a sample Batch preview. To write your own scripts, paste a free Gemini key in step 2 (or later in **Settings**), or point it at Ollama. Full walkthrough: [docs/FIRST_VIDEO_GUIDE.md](docs/FIRST_VIDEO_GUIDE.md).
 
 Checks:
 
