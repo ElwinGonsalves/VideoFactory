@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,8 @@ from common import ROOT, sha256_text, write_json
 
 CACHE_DIR = ROOT / "vault" / "cache"
 SEARCH_TTL = 24 * 3600  # Pixabay requires 24 h caching; the same TTL keeps the other APIs light
+DATA_LIST_TTL = 30 * 24 * 3600  # indicator lists (World Bank WDI) and data searches
+DATA_SERIES_TTL = 7 * 24 * 3600  # one fetched series
 
 
 def _clean(obj: Any) -> Any:
@@ -26,16 +29,24 @@ def search_path(source: str, kind: str, query: str, orientation: str | None, lim
     return CACHE_DIR / "search" / source / f"{key}.json"
 
 
-def get(path: Path, ttl: float = SEARCH_TTL) -> list[dict[str, Any]] | None:
+def data_path(source: str, *parts: str) -> Path:
+    return CACHE_DIR / "data" / source / f"{sha256_text(*(p.strip().lower() for p in parts))}.json"
+
+
+def get(path: Path, ttl: float = SEARCH_TTL) -> Any:
     """Cached raw results, or None if missing, expired or corrupt (a corrupt file is simply overwritten later)."""
     try:
         body = json.loads(path.read_text(encoding="utf-8"))
-        if time.time() - float(body["fetched_at"]) <= ttl and isinstance(body["results"], list):
+        if time.time() - float(body["fetched_at"]) <= ttl and isinstance(body["results"], list | dict):
             return body["results"]
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
 
 
-def put(path: Path, results: list[dict[str, Any]]) -> None:
-    write_json(path, {"fetched_at": time.time(), "results": _clean(results)})
+def put(path: Path, results: Any) -> None:
+    """Write-through; a full disk only loses the cache entry, never the search."""
+    try:
+        write_json(path, {"fetched_at": time.time(), "results": _clean(results)})
+    except OSError as exc:
+        print(f"vault cache: not written ({type(exc).__name__})", file=sys.stderr)

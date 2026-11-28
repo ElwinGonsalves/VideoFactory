@@ -1,16 +1,14 @@
-"""Keyless visual asset fetcher (no Pexels, no API keys).
+"""Archive photo fetcher for render time, a thin layer over the public asset vault (vault/).
 
 Tier 1, code-drawn primitives, lives in the Remotion components (charts, stat cards, SVG
 draw-ons, paper cards). This module covers tiers 2 and 3:
 
-  2. Open archives: Wikimedia Commons, Archive.org, NASA Image Library.
+  2. Public collections through `vault.search` (licence gate, commercial-safe per Settings): Openverse,
+     Wikimedia Commons, NASA, Smithsonian, Library of Congress, Internet Archive and Pixabay.
      Every download is cached by URL hash in media_pipeline/cache/ and recorded in
-     <out>/attribution.json (source, title, author, license, url, page_url).
+     <out>/attribution.json as an AssetRecord (license, license_code, credit, url, page_url, ...).
   3. Local textures: `--make-textures` writes paper grain, grid and chalkboard PNGs
      into media_pipeline/textures_cache/.
-
-For more keyless sources (Openverse, Library of Congress), the installed skill
-.agent/skills/web-media-getter-skill/webmedia.py supports `--source nokey`.
 
 Usage:
     python media_pipeline/fetch_free_media.py "apollo 11 launch" --out projects/demo/assets/media
@@ -48,114 +46,23 @@ def _strip_html(s: str) -> str:
     return re.sub(r"<[^>]+>", "", s or "").strip()
 
 
+# The searchers moved to vault/adapters/ (network through vault.http); these names stay for old callers.
 def search_wikimedia(query: str, count: int, media_type: str) -> list[Record]:
-    filetype = "bitmap|drawing" if media_type == "image" else "video"
-    res = requests.get(
-        "https://commons.wikimedia.org/w/api.php",
-        params={
-            "action": "query",
-            "format": "json",
-            "generator": "search",
-            "gsrnamespace": 6,
-            "gsrsearch": f"{query} filetype:{filetype}",
-            "gsrlimit": count * 2,
-            "prop": "imageinfo",
-            "iiprop": "url|extmetadata|mime",
-            "iiurlwidth": 1920,
-        },
-        headers=HEADERS,
-        timeout=TIMEOUT,
-    )
-    res.raise_for_status()
-    out = []
-    for page in (res.json().get("query", {}).get("pages", {}) or {}).values():
-        info = (page.get("imageinfo") or [{}])[0]
-        meta = info.get("extmetadata", {})
-        url = info.get("thumburl") if media_type == "image" else info.get("url")
-        if not url:
-            continue
-        out.append(
-            {
-                "source": "wikimedia",
-                "title": page.get("title", "").removeprefix("File:"),
-                "author": _strip_html(meta.get("Artist", {}).get("value", "")),
-                "license": meta.get("LicenseShortName", {}).get("value", "see page"),
-                "url": url,
-                "page_url": info.get("descriptionurl", ""),
-                "type": media_type,
-            }
-        )
-    return out[:count]
+    from vault.adapters import wikimedia
+
+    return wikimedia.search(query, count, media_type)
 
 
 def search_archive(query: str, count: int, media_type: str) -> list[Record]:
-    mediatype = "image" if media_type == "image" else "movies"
-    res = requests.get(
-        "https://archive.org/advancedsearch.php",
-        params={
-            "q": f"({query}) AND mediatype:{mediatype} AND (licenseurl:* OR rights:*public*)",
-            "fl[]": ["identifier", "title", "creator", "licenseurl"],
-            "rows": count,
-            "output": "json",
-        },
-        headers=HEADERS,
-        timeout=TIMEOUT,
-    )
-    res.raise_for_status()
-    exts = (".jpg", ".jpeg", ".png") if media_type == "image" else (".mp4",)
-    out = []
-    for doc in res.json().get("response", {}).get("docs", []):
-        ident = doc["identifier"]
-        meta = requests.get(f"https://archive.org/metadata/{ident}", headers=HEADERS, timeout=TIMEOUT).json()
-        files = [f for f in meta.get("files", []) if f.get("name", "").lower().endswith(exts)]
-        if not files:
-            continue
-        files.sort(key=lambda f: int(f.get("size", 0) or 0))
-        pick = files[len(files) // 2] if media_type == "image" else files[0]
-        creator = doc.get("creator", "")
-        out.append(
-            {
-                "source": "internetarchive",
-                "title": str(doc.get("title", ident)),
-                "author": ", ".join(creator) if isinstance(creator, list) else str(creator),
-                "license": str(doc.get("licenseurl", "public domain (per item rights)")),
-                "url": f"https://archive.org/download/{ident}/{pick['name']}",
-                "page_url": f"https://archive.org/details/{ident}",
-                "type": media_type,
-            }
-        )
-    return out
+    from vault.adapters import internetarchive
+
+    return internetarchive.search(query, count, media_type)
 
 
 def search_nasa(query: str, count: int, media_type: str) -> list[Record]:
-    res = requests.get(
-        "https://images-api.nasa.gov/search",
-        params={"q": query, "media_type": media_type, "page_size": count},
-        headers=HEADERS,
-        timeout=TIMEOUT,
-    )
-    res.raise_for_status()
-    out = []
-    for item in res.json().get("collection", {}).get("items", [])[:count]:
-        data = (item.get("data") or [{}])[0]
-        nasa_id = data.get("nasa_id", "")
-        assets = requests.get(item["href"], headers=HEADERS, timeout=TIMEOUT).json()
-        want = ("~large.jpg", "~medium.jpg", "~orig.jpg") if media_type == "image" else ("~mobile.mp4", "~medium.mp4")
-        url = next((a for suffix in want for a in assets if a.endswith(suffix)), None)
-        if not url:
-            continue
-        out.append(
-            {
-                "source": "nasa",
-                "title": data.get("title", nasa_id),
-                "author": data.get("photographer") or data.get("center") or "NASA",
-                "license": "NASA media (generally public domain; see guidelines)",
-                "url": url.replace("http://", "https://"),
-                "page_url": f"https://images.nasa.gov/details/{nasa_id}",
-                "type": media_type,
-            }
-        )
-    return out
+    from vault.adapters import nasa
+
+    return nasa.search(query, count, media_type)
 
 
 SOURCES: dict[str, Callable[[str, int, str], list[Record]]] = {
@@ -163,6 +70,7 @@ SOURCES: dict[str, Callable[[str, int, str], list[Record]]] = {
     "archive": search_archive,
     "nasa": search_nasa,
 }
+VAULT_NAMES = {"archive": "internetarchive"}  # old CLI name -> vault source name
 
 
 def download_cached(url: str, max_bytes: int | None = None) -> Path:
@@ -201,33 +109,29 @@ def fetch(
     media_type: str = "image",
     sources: list[str] | None = None,
 ) -> list[Record]:
-    """Search keyless sources in order, download up to `count`, append to attribution.json."""
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """Search the vault (licence gate and the commercial-safe setting apply), download up to `count` into out_dir.
+
+    vault.fetch appends each download to out_dir/attribution.json. A failed search or download is skipped.
+    """
+    import vault
+
+    names = [VAULT_NAMES.get(s, s) for s in sources] if sources else None
+    try:
+        found = vault.search(query.strip()[:100], kinds=(media_type,), sources=names, limit=max(4, count * 2))
+    except ValueError as exc:
+        print(f"  search skipped ({exc})", file=sys.stderr)
+        return []
+    for skip in found["skipped"]:
+        if not skip["reason"].startswith("has no "):
+            print(f"  {skip['source']}: skipped ({skip['reason']})", file=sys.stderr)
     got: list[Record] = []
-    for name in sources or list(SOURCES):
+    for rec in found["results"]:
         if len(got) >= count:
             break
         try:
-            results = SOURCES[name](query, count - len(got), media_type)
-        except (requests.RequestException, ValueError, KeyError) as exc:
-            print(f"  {name}: skipped ({exc})", file=sys.stderr)
-            continue
-        for rec in results:
-            try:
-                cached = download_cached(rec["url"])
-            except requests.RequestException as exc:
-                print(f"  download failed {rec['url']}: {exc}", file=sys.stderr)
-                continue
-            dest = out_dir / cached.name
-            if not dest.exists():
-                shutil.copy2(cached, dest)
-            got.append({**rec, "file": str(dest.relative_to(out_dir)), "query": query})
-            if len(got) >= count:
-                break
-    attr_path = out_dir / "attribution.json"
-    existing = read_json(attr_path) if attr_path.exists() else []
-    known = {e["url"] for e in existing}
-    write_json(attr_path, existing + [g for g in got if g["url"] not in known])
+            got.append(dict(vault.fetch(rec, out_dir)))
+        except (requests.RequestException, ValueError, PermissionError, OSError) as exc:
+            print(f"  download failed from {rec.get('source')}: {type(exc).__name__}", file=sys.stderr)
     return got
 
 
@@ -299,7 +203,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=ROOT / "media_pipeline" / "downloads")
     p.add_argument("--count", type=int, default=3)
     p.add_argument("--type", dest="media_type", choices=["image", "video"], default="image")
-    p.add_argument("--source", default="nokey", help="nokey (all keyless) or comma list: wikimedia,archive,nasa")
+    p.add_argument(
+        "--source", default="all", help="all (every enabled vault source) or a comma list: wikimedia,archive,nasa"
+    )
     p.add_argument("--make-textures", action="store_true")
     a = p.parse_args(argv)
     if a.make_textures:

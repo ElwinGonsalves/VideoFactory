@@ -213,6 +213,8 @@ def fake_sources(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, i
         raise requests.ConnectionError("down")
 
     monkeypatch.setattr(ffm, "SOURCES", {"wikimedia": wiki, "nasa": nasa, "archive": broken})
+    # only the three foundation sources, so no test reaches the network (lane C added the rest)
+    monkeypatch.setattr(vault, "SOURCES", {k: vault.SOURCES[k] for k in ("wikimedia", "internetarchive", "nasa")})
     monkeypatch.setattr(vault.cache, "CACHE_DIR", tmp_path / "vault-cache")
     monkeypatch.setattr(vault, "_prefs", lambda: {"commercial_only": True, "sources": {}})
     monkeypatch.setattr(vault, "wait_turn", lambda src: None)
