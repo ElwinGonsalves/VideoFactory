@@ -59,6 +59,24 @@ def test_hooks_read_the_saved_path_from_the_post_file_save_event(tmp_path, monke
         assert "{{" not in hook["hooks"][0]["action"]["command"]
 
 
+def test_command_hooks_run_through_the_python_launcher():
+    """Fresh clone, git worktree or macOS/Linux: no hook hard-codes .venv\\Scripts\\python.exe."""
+    import shutil
+    import subprocess
+
+    haunt = "node --no-warnings --experimental-strip-types frontend/scripts/haunt-rules.check.ts"
+    commands = [h["action"]["command"] for f in sorted((hook_tests.ROOT / ".kiro" / "hooks").glob("*.json"))
+                for h in json.loads(f.read_text(encoding="utf-8"))["hooks"] if h["action"]["type"] == "command"]  # fmt: skip
+    assert len(commands) == 5
+    for cmd in commands:
+        if cmd != haunt:
+            node, launcher, script, *_ = cmd.split()
+            assert (node, launcher) == ("node", "scripts/hook_run.mjs") and (hook_tests.ROOT / script).is_file(), cmd
+    if shutil.which("node"):  # the launcher finds a Python here and passes the exit code through
+        run = subprocess.run(["node", "scripts/hook_run.mjs", "-c", "import sys; sys.exit(3)"], cwd=hook_tests.ROOT)
+        assert run.returncode == 3
+
+
 def test_secret_guard_names_the_variable_never_the_value(tmp_path):
     env = tmp_path / ".env"
     env.write_text("GROQ_API_KEY=abcdefghijklmnop1234\nSHORT=abc\n# X=commentedoutvalue123\n", encoding="utf-8")

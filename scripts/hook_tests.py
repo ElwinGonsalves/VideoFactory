@@ -64,12 +64,13 @@ def main(argv: list[str]) -> int:
     lint = subprocess.run([py, "-m", "ruff", "check", str(path)], cwd=ROOT, capture_output=True, text=True)
     tests = related_tests(path)
     if not tests:
-        print(lint.stdout.strip() or "ruff ok", "\nno tests cover this file")
+        print(lint.stdout.strip() or lint.stderr.strip() or "ruff ok", "\nno tests cover this file")
         if lint.returncode:
-            print(lint.stdout, file=sys.stderr)
+            print(lint.stdout or lint.stderr, file=sys.stderr)
         return lint.returncode
     run = subprocess.run([py, "-m", "pytest", "-q", "-x", *map(str, tests)], cwd=ROOT, capture_output=True, text=True)
-    report = f"{lint.stdout.strip() or 'ruff ok'}\npytest {' '.join(t.name for t in tests)}\n{run.stdout[-3000:]}"
+    # stderr too: an interpreter without ruff fails with an empty stdout ("No module named ruff")
+    report = f"{lint.stdout.strip() or lint.stderr.strip() or 'ruff ok'}\npytest {' '.join(t.name for t in tests)}\n{run.stdout[-3000:]}"
     if lint.returncode or run.returncode:
         print(report, file=sys.stderr)  # Kiro passes stderr to the agent when the hook fails
         return 1
