@@ -85,3 +85,10 @@ projects/edit-flow-*/
 data/series/
 # Browser test projects (scripts/coldspot_check.py)
 projects/coldspot-check-*/
+
+# Local agent task state, git worktrees, tool caches, user data
+.agents/
+.worktrees/
+.pytest_cache/
+*.tsbuildinfo
+data/
