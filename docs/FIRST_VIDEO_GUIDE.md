@@ -75,6 +75,16 @@ The folder name of a project is made from the video **title** (3 to 5 words, for
 
 Every scene shows something concrete in the middle of the frame: a diagram, counter, hand-drawn sketch, paper cutout, timeline, stick figure, chart, map or a photo with a slow zoom. Text-only scenes are upgraded automatically, and the visual QA flags a frame whose centre is mostly empty.
 
+**Make a Short from your own clips.** Open **Edit** (The Stitching Room) and start an edit with a working title.
+
+1. *Bring the parts.* Tick "I own these files or have the right to use them", then choose or drop photos (jpg, png, webp), clips (mp4, mov, webm, m4v), music and, if you like, your own voiceover (mp3, wav, m4a, ogg, flac; set "Audio files are" to *My voiceover*). Each card shows quality badges: green is fine, amber is worth a look, red is a recommended drop. Write what a photo shows in its note; it helps the matching.
+2. *The words.* Paste the script (it is spoken word for word), pick a narrator or *My voiceover*, the target length (15-60 s, a ceiling), the aspect and the look. With a voiceover and no script, the recording's words become the script.
+3. Press **Plan it**. The match board shows every line with your asset or a generated visual in the chosen look. Drag a card onto a line, or use its *Pin to line* menu, to pin it; pins always win. *Keep my order* keeps your upload order. *Find in Boneyard* fills an empty line from licence-safe public media.
+4. *The surgeon's notes* list what the lab would drop, cut or re-crop, with the reason. Nothing changes until you press **Approve**; **Keep** leaves it in. Dropping never deletes your file. The meter shows the length against the target.
+5. Press **Stitch it**, then **Render the Short**. The finished video is in the Library like any other.
+
+Terminal: `python -m editor.cli plan <slug> [--no-llm]`, `python -m editor.cli build <slug>`, then `python make_video.py projects/<slug>`. `python scripts/smoke_test.py --editor` runs the whole path on generated test media. `python scripts/edit_flow_check.py --url http://127.0.0.1:<test port>` clicks through the same flow in a browser, once with the Halloween effects on and once with them off (never point it at 8765).
+
 **From a reference video.** In **Ideas**, choose *Learn from Reference Video(s)*, paste links, set **Analysis depth** (Fast = the first 20 seconds, Detailed = the whole video) and click **Analyze + propose ideas**. Saved Style Blueprints are listed on the same page and can be reused in *Brainstorm*. Ideas that repeat a video you already made are filtered out.
 
 Terminal equivalents: `python -m llm.cli write-script --prompt "..."`, `python -m llm.cli write-script --mode script --text-file my.txt --title "..."`, `python analyzer\analyze_reference.py analyze <url> --style my_style`.

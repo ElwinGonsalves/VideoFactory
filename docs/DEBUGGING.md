@@ -62,6 +62,18 @@ Cross-origin calls are accepted only from `http://127.0.0.1:<port>` and `http://
 | Wrong-language captions with Kokoro | The voice id's first letter sets the Whisper language (`a`/`b` English, `e` Spanish, `f` French, `h` Hindi, `i` Italian, `j` Japanese, `p` Portuguese, `z` Chinese); non-English uses the multilingual model |
 | Want a different voice | Set `voice` in `script.json`. Edge examples: `en-US-AndrewNeural`, `en-US-AvaNeural`, `en-GB-RyanNeural`. Kokoro: `af_heart`, `am_michael` |
 
+## Own-assets editor (Stitching Room)
+
+| Symptom | Fix |
+| --- | --- |
+| "described from file names: the language model could not see images" | Expected with Groq: its text model has no vision, and the Gemini backup is only tried when it has quota. Descriptions come from the file name, your note and a clip's spoken words. Rename files or write notes to improve matching, or pin assets by hand |
+| "voiceover is 72.4 s; Shorts are 60 s at most" | Trim the recording to 60 s or less and upload it again. A voiceover longer than the target fails the Stitch with the length to raise the target to |
+| Stitch fails with "over the N s target even at +15%; cut line(s) ..." | Approve the *Cut the line* notes that appeared, shorten the script, or raise the target |
+| Focus points are always the "most detailed area", never a face | OpenCV 5 removed the Haar cascades that the clipper and the editor use; the editor falls back to the detail centroid. `pip install "opencv-python<5"` brings faces back |
+| Beat sync moved no cuts | The track has no steady beat (the card says "beat sync is off"), or there was no time left under the target. Cuts only ever move later, by at most 0.35 s |
+| A clip scene shows the generated visual instead | Its proxy failed in FFmpeg; the Stitch log says which file. Re-encode it (`ffmpeg -i in.mov -c:v libx264 -pix_fmt yuv420p out.mp4`) and upload that |
+| Edit returns 409 | A plan or stitch job is running for that project; wait for it. On Stitch: `script.json` was edited after the last Stitch; Stitch again with force to overwrite those edits |
+
 ## GPU (NVIDIA) for faster-whisper and Kokoro
 
 This machine (RTX 4050 Laptop, driver 580.97) runs both on the GPU. Nothing needs a system CUDA Toolkit; only the NVIDIA driver plus pip packages inside `.venv`:
