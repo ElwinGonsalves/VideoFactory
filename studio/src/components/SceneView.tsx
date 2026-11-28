@@ -1,5 +1,5 @@
 import React from 'react';
-import {Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {isPortrait} from '../format';
 import type {Theme} from '../theme';
 import type {AspectRatio, Brand, Visual} from '../types';
@@ -206,7 +206,24 @@ const MapPanel: React.FC<Props> = ({visual, theme, brand, ratio}) => {
  * Every visual type draws something concrete. The text-first types (headline, quote, bullets) are rendered
  * as an illustration that carries the text, so no scene is ever plain text on an empty background.
  */
-export const SceneView: React.FC<Props> = (props) => {
+export const SceneView: React.FC<Props> = (props) =>
+  props.visual.punch_in ? <PunchIn><SceneBody {...props} /></PunchIn> : <SceneBody {...props} />;
+
+/** Scale 0.98 -> 1.00 eased over the first 0.4 s, then 1.00 -> 1.06 across the rest of the scene. */
+const PunchIn: React.FC<{children: React.ReactNode}> = ({children}) => {
+  const frame = useCurrentFrame();
+  const {fps, durationInFrames} = useVideoConfig();
+  const settle = Math.max(1, Math.round(0.4 * fps));
+  const end = Math.max(settle + 1, durationInFrames);
+  const ease = (t: number) => 1 - (1 - t) ** 3;
+  const scale = frame < settle
+    ? 0.98 + 0.02 * ease(frame / settle)
+    : interpolate(frame, [settle, end], [1, 1.06], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  // the same centring as Transition's AbsoluteFill, so the scene's layout does not move
+  return <AbsoluteFill style={{justifyContent: 'center', alignItems: 'center', transform: `scale(${scale})`}}>{children}</AbsoluteFill>;
+};
+
+const SceneBody: React.FC<Props> = (props) => {
   const {visual} = props;
   // Kinetic type: every word-led scene is set as type (the text is the picture)
   if (props.theme.background === 'kinetic' && ['headline', 'sketch', 'bullets', 'quote', 'cutout'].includes(String(visual.type))) {

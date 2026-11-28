@@ -51,6 +51,8 @@ export type Visual = {
   trim_start?: number;
   /** video: measured motion 0..1 (read by the low-motion check). */
   motion?: number;
+  /** any type: a slow push-in over the scene (the Ghost Critic's "Add motion" fix). */
+  punch_in?: boolean;
   /** map: ISO A3 codes to highlight, e.g. ["USA", "IND"]. */
   countries?: string[];
   /** Icon name from components/visuals/icons.tsx (sketch, cutout, diagram hub, headline art). */
