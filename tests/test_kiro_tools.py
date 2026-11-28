@@ -44,6 +44,21 @@ def test_check_assets_cli_exit_codes(tmp_path):
     assert check_assets.main([str(clean)]) == 1
 
 
+def test_hooks_read_the_saved_path_from_the_post_file_save_event(tmp_path, monkeypatch):
+    import io
+    import sys
+
+    bad = _project(tmp_path, [{"id": "a", "license_code": "unknown"}], [{"asset": "a"}]) / "script.json"
+    event = json.dumps({"hook_event_name": "PostFileSave", "file_path": str(bad)})
+    monkeypatch.setattr(sys, "stdin", io.StringIO(event))
+    assert check_assets.main([]) == 1
+    monkeypatch.setattr(sys, "stdin", io.StringIO(event))
+    assert hook_tests.saved_file([]) == [str(bad)]
+    for name in ("asset-validation.json", "tests-on-save.json"):  # Kiro substitutes no {{filePath}} template
+        hook = json.loads((hook_tests.ROOT / ".kiro" / "hooks" / name).read_text(encoding="utf-8"))
+        assert "{{" not in hook["hooks"][0]["action"]["command"]
+
+
 def test_secret_guard_names_the_variable_never_the_value(tmp_path):
     env = tmp_path / ".env"
     env.write_text("GROQ_API_KEY=abcdefghijklmnop1234\nSHORT=abc\n# X=commentedoutvalue123\n", encoding="utf-8")

@@ -6,8 +6,8 @@ Each command hook calls a small, tested script in `scripts/`. Hook output reache
 
 | Hook file | Trigger, matcher | Action |
 | --- | --- | --- |
-| `asset-validation.json` | PostFileSave, `projects/<slug>/(script\|edit).json` | `scripts/check_assets.py "{{filePath}}"` |
-| `tests-on-save.json` | PostFileSave, `\.py$` | `scripts/hook_tests.py "{{filePath}}"`: ruff, then only the covering tests (`tests/test_<stem>.py` and test files that import the module) |
+| `asset-validation.json` | PostFileSave, `projects/<slug>/(script\|edit).json` | `scripts/check_assets.py`, which reads the saved path from `file_path` in the event JSON on stdin |
+| `tests-on-save.json` | PostFileSave, `\.py$` | `scripts/hook_tests.py` (saved path from stdin `file_path`, as above): ruff, then only the covering tests (`tests/test_<stem>.py` and test files that import the module) |
 | `secret-guard.json` | PreToolUse `shell`, and Stop | `scripts/secret_guard.py --staged` (exit 2 blocks a `git commit` or `git push` while a `.env` value or key format is staged) and `--worktree` |
 | `haunt-safety.json` | PostFileSave, `haunt-rules.ts` or `Haunt.tsx` | `node --experimental-strip-types frontend/scripts/haunt-rules.check.ts` |
 | `spec-task-gate.json` | PostTaskExec | Agent prompt: lint, tests and tsc, map the cited ACs to checks, then an atomic commit with the results |

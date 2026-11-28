@@ -1,4 +1,5 @@
-"""Tests on save, run by the Kiro hook `.kiro/hooks/tests-on-save.json` with the saved file's path:
+"""Tests on save, run by the Kiro hook `.kiro/hooks/tests-on-save.json`. Kiro sends the saved file as `file_path`
+in the PostFileSave JSON on stdin; by hand, pass it as the argument:
 
     python scripts/hook_tests.py <file.py>
 
@@ -8,6 +9,7 @@ tests/test_<stem>.py, and every test file that imports the module. Exit 1 when r
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -36,7 +38,21 @@ def related_tests(path: Path) -> list[Path]:
     return sorted(found)
 
 
+def saved_file(argv: list[str]) -> list[str]:
+    """argv for a manual run; otherwise the file_path of the PostFileSave event Kiro sends as JSON on stdin."""
+    if argv or sys.stdin is None:
+        return argv
+    try:
+        if sys.stdin.isatty():
+            return []
+        path = json.loads(sys.stdin.read() or "{}").get("file_path")
+    except (OSError, ValueError, AttributeError):
+        return []
+    return [path] if isinstance(path, str) and path else []
+
+
 def main(argv: list[str]) -> int:
+    argv = saved_file(argv)
     if len(argv) != 1 or not argv[0].endswith(".py"):
         print("usage: hook_tests.py <file.py>")
         return 0

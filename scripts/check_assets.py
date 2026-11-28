@@ -1,5 +1,5 @@
 """Asset check for one project, run by the Kiro hook `.kiro/hooks/asset-validation.json` when a
-projects/<slug>/script.json or edit.json is saved. Also works by hand:
+projects/<slug>/script.json or edit.json is saved (the path arrives as `file_path` in the stdin JSON). By hand:
 
     python scripts/check_assets.py projects/<slug>[/script.json]
 
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from common import assets  # noqa: E402
+from scripts.hook_tests import saved_file  # noqa: E402
 
 URL_KEYS = ("url", "thumb_url", "page_url", "author_url", "license_url")
 
@@ -56,6 +57,7 @@ def check(project: Path) -> tuple[list[str], list[str]]:
 
 
 def main(argv: list[str]) -> int:
+    argv = saved_file(argv)  # Kiro's PostFileSave sends file_path as JSON on stdin
     if len(argv) != 1:
         print(__doc__)
         return 2

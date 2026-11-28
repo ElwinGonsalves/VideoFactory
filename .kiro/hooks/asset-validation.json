@@ -6,7 +6,7 @@
       "description": "When a project's script.json or edit.json is saved, check every asset record against the licence gate: refused licences, missing credits, scenes pointing at unlisted assets, API keys left in URLs (scripts/check_assets.py).",
       "trigger": "PostFileSave",
       "matcher": "projects[\\\\/][^\\\\/]+[\\\\/](script|edit)\\.json$",
-      "action": { "type": "command", "command": ".venv\\Scripts\\python.exe scripts\\check_assets.py \"{{filePath}}\"" },
+      "action": { "type": "command", "command": ".venv\\Scripts\\python.exe scripts\\check_assets.py" },
       "timeout": 60
     }
   ]

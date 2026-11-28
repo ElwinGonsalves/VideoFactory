@@ -6,7 +6,7 @@
       "description": "Ruff plus only the pytest files that cover the saved Python file (scripts/hook_tests.py picks them). Replaces the legacy python-lint-and-test.kiro.hook.",
       "trigger": "PostFileSave",
       "matcher": "\\.py$",
-      "action": { "type": "command", "command": ".venv\\Scripts\\python.exe scripts\\hook_tests.py \"{{filePath}}\"" },
+      "action": { "type": "command", "command": ".venv\\Scripts\\python.exe scripts\\hook_tests.py" },
       "timeout": 300
     }
   ]
