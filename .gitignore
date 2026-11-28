@@ -92,3 +92,7 @@ projects/coldspot-check-*/
 .pytest_cache/
 *.tsbuildinfo
 data/
+
+# Skill packs not cleared for redistribution (CC BY-NC docs / no LICENSE); recreate: python scripts/install_skills.py
+.agent/skills/lemo-opuscar/
+.agent/skills/skills/
