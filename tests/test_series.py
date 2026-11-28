@@ -392,7 +392,7 @@ def api(tmp_path, monkeypatch: pytest.MonkeyPatch):
     return client
 
 
-def test_api_flow(api, tmp_path) -> None:
+def test_api_flow(api, tmp_path, monkeypatch) -> None:
     from common import read_json, write_json
     from series import cli
 
@@ -484,14 +484,22 @@ def test_api_flow(api, tmp_path) -> None:
     assert [e["number"] for e in store.list_episodes(sid)] == [1, 2, 3, 4]
     store.update_episode(sid, 3, status="planned")
 
-    # discard planned only; data charts need the vault (a later step wires data sources in)
+    # discard planned only; data charts come from the vault (stubbed: no network in tests)
     assert api.post(f"/api/series/{sid}/episodes/discard", json={"numbers": [1, 2]}).json() == {"discarded": 1}
-    assert (
-        api.post(
-            f"/api/series/{sid}/episodes/1/data", json={"source": "worldbank", "indicator_id": "SP.POP.TOTL"}
-        ).status_code
-        == 404
-    )
+    import vault
+
+    def fake_data_fetch(source: str, indicator: str, entity: str) -> dict:
+        if source != "worldbank":
+            raise LookupError(source)
+        return {"id": f"{source}:{indicator}:{entity}", "kind": "data", "origin": source}
+
+    monkeypatch.setattr(vault, "data_fetch", fake_data_fetch)
+    body = {"source": "worldbank", "indicator_id": "SP.POP.TOTL"}
+    attached = api.post(f"/api/series/{sid}/episodes/1/data", json=body)
+    assert attached.status_code == 200
+    assert [a["id"] for a in attached.json()["assets"]] == ["worldbank:SP.POP.TOTL:World"]
+    body["source"] = "nope"
+    assert api.post(f"/api/series/{sid}/episodes/1/data", json=body).status_code == 404
     assert api.post(f"/api/series/{sid}/concepts/suggest").json()["kind"] == "llm"
     assert api.get(f"/api/series/{sid}/concepts/suggested").status_code == 404
     assert any(s["id"] == sid for s in api.get("/api/series").json())
