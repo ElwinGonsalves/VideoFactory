@@ -73,6 +73,30 @@ def test_gemini_falls_back_to_next_model_and_endpoint(monkeypatch: pytest.Monkey
     assert calls == ["old-model:generateContent", "interactions", "new-model:generateContent"]
 
 
+def test_groq_vision_uses_the_vision_model(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from common import settings
+
+    assert settings.DEFAULTS["llm"]["groq_model"] == "openai/gpt-oss-120b"
+    assert settings.DEFAULTS["llm"]["groq_vision_model"] == "qwen/qwen3.8-27b"
+    real = settings.load()
+    monkeypatch.setattr(P.settings, "load", lambda: {**real, "llm": {**real["llm"], "groq_model": "text-m",
+                                                                     "groq_vision_model": "vision-m"}})  # fmt: skip
+    monkeypatch.setattr(P.settings, "env", lambda k, *a: "test-key" if k == "GROQ_API_KEY" else "")
+    models: list[str] = []
+
+    def fake_post(url: str, payload: dict, headers: dict, **_k: Any) -> FakeResponse:
+        models.append(payload["model"])
+        return FakeResponse(200, {"choices": [{"message": {"content": '{"a": 1}'}}]})
+
+    monkeypatch.setattr(P, "_post", fake_post)
+    img = tmp_path / "x.png"
+    img.write_bytes(b"\x89PNG\r\n\x1a\n")
+    groq = P.single_provider("groq")
+    assert groq.vision_json("what is it", {"type": "object"}, [img]) == {"a": 1}
+    assert groq.generate_json("hi", {"type": "object"}) == {"a": 1}
+    assert models == ["vision-m", "text-m"]
+
+
 def test_gemini_bad_key_is_clear(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(P, "_post", lambda *a, **k: FakeResponse(403, text="denied"))
     with pytest.raises(P.LLMError, match="GEMINI_API_KEY"):

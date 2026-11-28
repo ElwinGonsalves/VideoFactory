@@ -1,6 +1,6 @@
 """A short description per photo or clip: the model's vision first, else the file name, the note and the clip's words.
 
-Groq's text model has no vision, so the fallback is the normal path today; `described_by` tells the UI which ran.
+Groq's text model has no vision, so Groq calls go to llm.groq_vision_model; `described_by` tells the UI which ran.
 """
 
 from __future__ import annotations

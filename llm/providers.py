@@ -336,6 +336,7 @@ class OpenAICompatProvider(Provider):
     # free OpenRouter models only do JSON mode, so they get the schema spelled out in the prompt instead.
     json_mode: str = "json_schema"
     extra_headers: dict[str, str] = field(default_factory=dict)
+    vision_model: str = ""  # vision_json uses this when set (Groq's text model has no vision), else `model`
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json", **self.extra_headers}
@@ -391,8 +392,9 @@ class OpenAICompatProvider(Provider):
         content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
         content += [{"type": "image_url", "image_url": {"url": f"data:{_mime(p)};base64,{_b64(p)}"}} for p in images]
         messages = ([{"role": "system", "content": system}] if system else []) + [{"role": "user", "content": content}]
+        model = self.vision_model or self.model
         payload = {
-            "model": self.model,
+            "model": model,
             "messages": messages,
             "response_format": {"type": "json_schema", "json_schema": {"name": "out", "schema": schema}},
         }
@@ -403,7 +405,7 @@ class OpenAICompatProvider(Provider):
             )
         res = _post(f"{self.base_url.rstrip('/')}/chat/completions", payload, self._headers())
         if not res.ok:
-            raise LLMError(f"{self.label} vision HTTP {res.status_code} ({self.model}): {res.text[:200]}")
+            raise LLMError(f"{self.label} vision HTTP {res.status_code} ({model}): {res.text[:200]}")
         return extract_json(res.json()["choices"][0]["message"]["content"])
 
 
@@ -491,6 +493,7 @@ def single_provider(name: str) -> Provider:
             key_name="GROQ_API_KEY",
             label="Groq",
             json_mode="json_object",
+            vision_model=cfg.get("groq_vision_model") or "",
         )
     if name == "openrouter":
         return OpenAICompatProvider(
