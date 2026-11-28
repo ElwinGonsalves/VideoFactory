@@ -1,5 +1,6 @@
 // One vault result: preview, title, author, licence badge with a plain-language reason, source label, Use.
-import {AudioLines, ChartLine, Film} from 'lucide-react';
+import {AudioLines, ChartLine, Film, ImageOff} from 'lucide-react';
+import {useState} from 'react';
 import type {AssetRecord, LicenseCode} from '../../lib/types-shared';
 import {Badge, Button, cx} from '../ui';
 
@@ -47,6 +48,7 @@ export function ResultCard({record: r, onUse, busy, compact}: {record: AssetReco
 }
 
 function Preview({r, title}: {r: AssetRecord; title: string}) {
+  const [broken, setBroken] = useState(false);
   const box = 'grid aspect-video w-full place-items-center bg-lab-900 text-sm text-moss';
   if (r.kind === 'audio')
     return (
@@ -64,12 +66,14 @@ function Preview({r, title}: {r: AssetRecord; title: string}) {
       </div>
     );
   }
-  const src = r.thumb_url || (r.kind === 'image' ? r.url : '');
+  const src = broken ? '' : r.thumb_url || (r.kind === 'image' ? r.url : '');
   if (!src)
     return (
       <div className={box}>
-        <Film aria-hidden className="size-6" />
+        {r.kind === 'image' ? <ImageOff aria-hidden className="size-6" /> : <Film aria-hidden className="size-6" />}
+        <span className="sr-only">No preview</span>
       </div>
     );
-  return <img src={src} alt={title} loading="lazy" referrerPolicy="no-referrer" className="aspect-video w-full bg-lab-900 object-cover" />;
+  // some collections refuse hotlinked previews (ids.si.edu rejects headless browsers): show a placeholder instead
+  return <img src={src} alt={title} loading="lazy" referrerPolicy="no-referrer" onError={() => setBroken(true)} className="aspect-video w-full bg-lab-900 object-cover" />;
 }
