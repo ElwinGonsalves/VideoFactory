@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import json
 import secrets
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -177,6 +178,8 @@ def _demo_block(request: Request) -> Response | None:
         return _login_page()
     if demo.PUBLISH_PATHS.match(path) and method != "GET":
         return JSONResponse(error_body(403, "publishing is off in the judges' demo"), status_code=403)
+    if method == "DELETE" and path.startswith("/api/library/"):
+        return JSONResponse(error_body(403, "deleting is off in the judges' demo"), status_code=403)
     if path == "/api/settings/secrets" and method == "PUT":
         return JSONResponse(error_body(403, "keys are set on the server in the judges' demo"), status_code=403)
     if method == "POST":
@@ -1111,6 +1114,20 @@ def library_item(slug: str) -> dict[str, Any]:
     if item is None:
         raise HTTPException(404, "no rendered video with that id")
     return item
+
+
+@app.delete("/api/library/{slug}")
+def delete_video(slug: str) -> dict[str, Any]:
+    """Remove a video's rendered files. Its script stays in projects/, so it can be rendered again."""
+    slug = _slug_ok(slug)
+    if paths.find(slug, "meta") is None:
+        raise HTTPException(404, "no rendered video with that id")
+    folder = paths.out_dir(slug)
+    if folder.is_dir() and folder.resolve().parent == OUTPUT.resolve():
+        shutil.rmtree(folder)
+    for suffix in (".mp4", ".thumb.jpg", ".meta.json"):  # files from before the per-project folders
+        (OUTPUT / f"{slug}{suffix}").unlink(missing_ok=True)
+    return {"deleted": slug}
 
 
 @app.get("/api/projects/{slug}/stream")

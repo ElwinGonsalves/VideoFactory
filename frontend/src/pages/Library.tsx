@@ -1,4 +1,4 @@
-import {ArrowLeft, BarChart3, CalendarClock, CircleX, ChevronLeft, ChevronRight, Clapperboard, Download, ExternalLink, Film, Link2, RefreshCw, Save, Search, Send, ShieldCheck, Wand} from 'lucide-react';
+import {ArrowLeft, BarChart3, CalendarClock, CircleX, ChevronLeft, ChevronRight, Clapperboard, Download, ExternalLink, Film, Link2, RefreshCw, Save, Search, Send, ShieldCheck, Trash2, Wand} from 'lucide-react';
 import {useCallback, useEffect, useId, useMemo, useState} from 'react';
 import {Overlay} from '../components/Overlay';
 import {Badge, Button, Check, EmptyState, Field, Input, LinkButton, Notice, Panel, Select, Skeleton, SpecimenTag, Textarea, cx} from '../components/ui';
@@ -195,7 +195,7 @@ function PublishDialog({item, open, onClose, facts}: {item: LibraryItem; open: b
   );
 }
 
-function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
+function Inspector({slug, onBack, onDeleted}: {slug: string; onBack?: () => void; onDeleted: () => void}) {
   const fx = useHaunted();
   const {act, watch, toast} = useStudio();
   const {data: item, error, loading, reload} = useApi<LibraryItem>(`/api/library/${encodeURIComponent(slug)}`, [slug]);
@@ -205,6 +205,7 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
   const [publish, setPublish] = useState(false);
   const demoMode = useDemoMode();
   const [rerender, setRerender] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const ids = {t: useId(), d: useId(), h: useId(), g: useId(), u: useId()};
   useEffect(() => {
     if (!item) return;
@@ -229,6 +230,13 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
     });
   const saveUrl = () => act(async () => { await api(`/api/projects/${encodeURIComponent(slug)}/published`, {method: 'PUT', body: {url}}); toast('Link saved for analytics.', 'ok'); });
   const other = item.aspect_ratio === '16:9' ? '9:16' : '16:9';
+  const doDelete = () =>
+    act(async () => {
+      setConfirmDelete(false);
+      await api(`/api/library/${encodeURIComponent(slug)}`, {method: 'DELETE'});
+      toast('Video deleted. Its script is kept in Render.', 'ok');
+      onDeleted();
+    });
 
   return (
     <div className="flex min-w-0 flex-col gap-6">
@@ -254,6 +262,7 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
               <Button icon={Send} disabled={demoMode} title={demoMode ? "Publishing is off in the judges' demo" : undefined} onClick={() => setPublish(true)}>Publish Now</Button>
               <Button icon={CalendarClock} onClick={() => navigate('schedule', {pick: slug})}>Add to Schedule</Button>
               <Button variant="ghost" icon={RefreshCw} onClick={() => setRerender(other)}>Re-render {other}</Button>
+              <Button variant="danger" icon={Trash2} disabled={demoMode} title={demoMode ? 'Deleting is off in the judges\' demo' : undefined} onClick={() => setConfirmDelete(true)}>Delete video</Button>
             </div>
             {facts.length ? (
               <Notice tone="candle" title={`Fact check: ${facts.length} unverified`}>
@@ -305,6 +314,9 @@ function Inspector({slug, onBack}: {slug: string; onBack?: () => void}) {
       <Overlay open={Boolean(rerender)} onClose={() => setRerender(null)} title={`Re-render as ${rerender}?`} description="The current MP4 is replaced when the new one finishes." footer={<><Button variant="ghost" onClick={() => setRerender(null)}>Keep current</Button><Button variant="primary" icon={RefreshCw} onClick={() => rerender && doRerender(rerender)}>Re-render {rerender}</Button></>}>
         <p className="text-sm text-moss">About 3 minutes. Your metadata edits are kept. Download the current file first if you want both versions.</p>
       </Overlay>
+      <Overlay open={confirmDelete} onClose={() => setConfirmDelete(false)} title="Delete this video?" description="The MP4, thumbnail and QA frames are removed for good." footer={<><Button variant="ghost" onClick={() => setConfirmDelete(false)}>Keep it</Button><Button variant="danger" icon={Trash2} onClick={doDelete}>Delete video</Button></>}>
+        <p className="text-sm text-moss">The script stays in Render, so you can make the video again. Download the MP4 first if you want to keep a copy.</p>
+      </Overlay>
       <Overlay open={Boolean(zoom)} onClose={() => setZoom(null)} title={`QA frame: ${zoom?.name ?? ''}`} description="Magenta marks content in a Shorts unsafe zone or touching the edge." wide>
         {zoom ? <img src={zoom.src} alt={`QA frame ${zoom.name}`} width={540} height={960} className="mx-auto max-h-[70dvh] w-auto rounded-md" /> : null}
       </Overlay>
@@ -329,13 +341,15 @@ export default function Library() {
   useEffect(() => {
     if (here && demo && !item && onboarding.data?.demo.sample_short) autoPick(onboarding.data.demo.sample_short);
   }, [here, demo, item, onboarding.data, autoPick]);
+  const [rev, setRev] = useState(0); // bumping it re-fetches the list after a delete
+  const deleted = () => { setRev((r) => r + 1); navigate('library'); };
   if (!wide) {
-    return item ? <Inspector slug={item} onBack={() => navigate('library')} /> : <List selected="" onPicked={(s) => pick(s)} />;
+    return item ? <Inspector slug={item} onBack={() => navigate('library')} onDeleted={deleted} /> : <List key={rev} selected="" onPicked={(s) => pick(s)} />;
   }
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <List selected={item} onPicked={pick} onAutoPick={here ? autoPick : undefined} />
-      {item ? <Inspector slug={item} /> : <EmptyState title="Pick a video" art={<Film aria-hidden className="size-8 text-fog" />}>Choose one on the left to inspect it.</EmptyState>}
+      <List key={rev} selected={item} onPicked={pick} onAutoPick={here ? autoPick : undefined} />
+      {item ? <Inspector slug={item} onDeleted={deleted} /> : <EmptyState title="Pick a video" art={<Film aria-hidden className="size-8 text-fog" />}>Choose one on the left to inspect it.</EmptyState>}
     </div>
   );
 }
