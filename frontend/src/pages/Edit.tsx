@@ -99,7 +99,7 @@ function Project({slug}: {slug: string}) {
                  onPin={(id, line) => { const next = {...pins}; if (line == null) delete next[id]; else { for (const k of Object.keys(next)) if (next[k] === line) delete next[k]; next[id] = line; } void save({pins: next}); }} />
       <WordsStep plan={plan} opts={opts.data} locked={locked} save={save}
                  onPlan={(noLlm) => runJob('plan', () => planEdit(slug, noLlm), 'Planning the edit', 'The plan is ready: check the match board and the notes.')} planning={job === 'plan'} />
-      <Panel id="edit-board" title="3 · The match board" description="Each line of your script and what it shows. Drag a card onto a line, or use its Pin to line menu."
+      <Panel id="edit-board" title="3 · The match board" description="Each line of your script and its picture. Not happy with one? Press Change picture on that line to upload your own or search free images, or drag one of your cards onto a line."
              action={<Switch label="Keep my order" hint="Unpinned visuals follow your upload order" checked={plan.order_lock} disabled={locked} onChange={(v) => void save({order_lock: v})} />}>
         {plan.status === 'draft' || !plan.matches.length ? (
           <EmptyState title="Nothing matched yet">Upload your parts, add the script, then press Plan it.</EmptyState>
@@ -108,6 +108,17 @@ function Project({slug}: {slug: string}) {
             {plan.plan_notes.map((n) => <div key={n} className="mb-2"><Notice tone="ghost" title="How this plan was made">{n}</Notice></div>)}
             <MatchBoard plan={plan} disabled={locked}
                         onPin={(asset, line) => { const next = {...pins}; for (const k of Object.keys(next)) if (next[k] === line) delete next[k]; next[asset] = line; void save({pins: next}); }}
+                        onUpload={(line, files) => act(async () => {
+                          const before = new Set(plan.assets.map((a) => a.id));
+                          const up = await uploadAssets(slug, files, '');
+                          const fresh = up.assets.find((a) => !before.has(a.id) && a.role === 'visual');
+                          if (!fresh) { setPlan(up); return toast('That file is not a usable photo or clip.', 'err'); }
+                          const next = {...up.pins};
+                          for (const k of Object.keys(next)) if (next[k] === line) delete next[k];
+                          next[fresh.id] = line;
+                          setPlan(await updateEdit(slug, {pins: next}));
+                          toast(`Line ${line + 1} now uses your file.`, 'ok');
+                        })}
                         onVault={(line, rec, commercial) => void act(async () => { setPlan(await fillFromVault(slug, line, rec, commercial)); toast(`Line ${line + 1} now uses “${rec.title || 'the Boneyard find'}”.`, 'ok'); })} />
           </>
         )}
