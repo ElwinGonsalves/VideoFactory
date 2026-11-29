@@ -98,5 +98,8 @@ data/
 .agent/skills/skills/
 
 # agent skill packs (re-cloned by scripts/install_skills.py) and design-tool config: dev aids, not needed to run
-.agent/
 .impeccable/
+.agent/*
+!.agent/skills/
+.agent/skills/*
+!.agent/skills/watchvideo/
