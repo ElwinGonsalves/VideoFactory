@@ -6,13 +6,13 @@ import {useReducedMotion} from '../../lib/hooks';
 import {useStudio} from '../../lib/studio';
 import type {AssetRecord} from '../../lib/types-shared';
 import {VaultSearch} from '../vault/VaultSearch';
-import {Badge, Button, Check, cx} from '../ui';
+import {Badge, Button, Check, Input, cx} from '../ui';
 
 const SOURCE: Record<string, string> = {pinned: 'Pinned', llm: 'Model match', keyword: 'Keyword match', order: 'Your order', vault: 'Boneyard', generated: 'Generated'};
 const PICTURES = '.jpg,.jpeg,.png,.webp,.mp4,.mov,.webm,.m4v';
 
 /** Each script line with its picture (or the generated visual). Any line can be changed: search free images, or upload your own. */
-export function MatchBoard({plan, onPin, onVault, onUpload, disabled}: {plan: EditPlan; onPin: (asset: string, line: number) => void; onVault: (line: number, rec: AssetRecord, commercial?: boolean) => void; onUpload: (line: number, files: File[]) => Promise<unknown>; disabled?: boolean}) {
+export function MatchBoard({plan, onPin, onVault, onUpload, onDirection, disabled}: {plan: EditPlan; onPin: (asset: string, line: number) => void; onVault: (line: number, rec: AssetRecord, commercial?: boolean) => void; onUpload: (line: number, files: File[]) => Promise<unknown>; onDirection: (line: number, text: string) => void; disabled?: boolean}) {
   const [over, setOver] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [owner, setOwner] = useState(false);
@@ -53,6 +53,8 @@ export function MatchBoard({plan, onPin, onVault, onUpload, disabled}: {plan: Ed
                   {holds[i] ? <Badge tone="neutral" icon={null}>+{holds[i].toFixed(1)} s hold</Badge> : null}
                 </div>
                 {m?.why && m.source !== 'generated' ? <p className="mt-1 text-xs text-fog">{m.why}</p> : null}
+                <Input key={`${i}-${plan.directions?.[i] ?? ''}`} aria-label={`Your direction for line ${i + 1}`} className="mt-2" maxLength={300} disabled={disabled} defaultValue={plan.directions?.[i] ?? ''} placeholder="Your direction: what should this line show? (used when you Plan again)"
+                       onBlur={(e) => e.target.value.trim() !== (plan.directions?.[i] ?? '') && onDirection(i, e.target.value.trim())} />
               </div>
               <Button size="sm" variant="ghost" icon={ImagePlus} disabled={disabled} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                 {asset ? 'Change picture' : 'Add picture'}
@@ -75,7 +77,7 @@ export function MatchBoard({plan, onPin, onVault, onUpload, disabled}: {plan: Ed
                 </div>
                 <div>
                   <p className="mb-2 text-sm text-moss">Or search free public images and clips:</p>
-                  <VaultSearch kinds={['image', 'video']} compact initialQuery={line.split(' ').slice(0, 4).join(' ')} onPick={(r, o) => { setOpen(null); onVault(i, r, o?.commercial); }} />
+                  <VaultSearch kinds={['image', 'video']} compact initialQuery={(plan.directions?.[i] || line).split(' ').slice(0, 4).join(' ')} onPick={(r, o) => { setOpen(null); onVault(i, r, o?.commercial); }} />
                 </div>
               </div>
             ) : null}

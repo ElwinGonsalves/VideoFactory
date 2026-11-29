@@ -205,6 +205,14 @@ def validate_update(plan: dict[str, Any], body: dict[str, Any]) -> dict[str, Any
                     a["role"] = e["role"]
             new_assets.append(a)
         out["assets"] = new_assets
+    if "directions" in body:
+        raw = body["directions"]
+        if not isinstance(raw, dict):
+            raise ValueError("directions: an object of line number -> text")
+        n = len(out.get("lines", []))
+        out["directions"] = {
+            str(k): clean_title(v, 300) for k, v in raw.items() if str(k).isdigit() and int(k) < n and str(v).strip()
+        }
     if "pins" in body:
         pins = body["pins"] if isinstance(body["pins"], dict) else None
         if pins is None:

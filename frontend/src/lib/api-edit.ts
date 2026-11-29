@@ -33,6 +33,7 @@ export type EditPlan = {
   music: {asset: string | null; mood: string; beat_sync: boolean; volume: number};
   order_lock: boolean;
   pins: Record<string, number>;
+  directions?: Record<string, string>; // line number -> what the user wants that line to show
   assets: EditAsset[];
   matches: Match[];
   recommendations: Recommendation[];
@@ -42,7 +43,7 @@ export type EditPlan = {
   script_edited: boolean;
 };
 export type EditRow = {slug: string; title: string; status: EditPlan['status']; assets: number; mtime: number};
-export type EditUpdate = Partial<Pick<EditPlan, 'title' | 'script_text' | 'lines' | 'target_sec' | 'aspect' | 'style' | 'voice' | 'music' | 'order_lock' | 'pins'>> & {
+export type EditUpdate = Partial<Pick<EditPlan, 'directions' | 'title' | 'script_text' | 'lines' | 'target_sec' | 'aspect' | 'style' | 'voice' | 'music' | 'order_lock' | 'pins'>> & {
   assets?: {id: string; note?: string; author?: string; role?: string}[];
 };
 

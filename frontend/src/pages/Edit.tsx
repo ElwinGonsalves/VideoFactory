@@ -94,6 +94,7 @@ function Project({slug}: {slug: string}) {
   const pins = plan.pins ?? {};
   return (
     <>
+      <NextStep plan={plan} />
       <PartsStep plan={plan} setPlan={setPlan} locked={locked}
                  onNote={(id, note) => save({assets: [{id, note}]})}
                  onPin={(id, line) => { const next = {...pins}; if (line == null) delete next[id]; else { for (const k of Object.keys(next)) if (next[k] === line) delete next[k]; next[id] = line; } void save({pins: next}); }} />
@@ -108,6 +109,7 @@ function Project({slug}: {slug: string}) {
             {plan.plan_notes.map((n) => <div key={n} className="mb-2"><Notice tone="ghost" title="How this plan was made">{n}</Notice></div>)}
             <MatchBoard plan={plan} disabled={locked}
                         onPin={(asset, line) => { const next = {...pins}; for (const k of Object.keys(next)) if (next[k] === line) delete next[k]; next[asset] = line; void save({pins: next}); }}
+                        onDirection={(line, text) => { const next = {...(plan.directions ?? {})}; if (text) next[String(line)] = text; else delete next[String(line)]; void save({directions: next}); }}
                         onUpload={(line, files) => act(async () => {
                           const before = new Set(plan.assets.map((a) => a.id));
                           const up = await uploadAssets(slug, files, '');
@@ -159,6 +161,19 @@ function Project({slug}: {slug: string}) {
       </Panel>
     </>
   );
+}
+
+/** One plain sentence about what to do now, so the five steps never feel like a maze. */
+function NextStep({plan}: {plan: EditPlan}) {
+  const hasWords = plan.script_text.trim().length > 0 || plan.assets.some((a) => a.role === 'voice');
+  const [title, body] = plan.status === 'built'
+    ? ['Ready to render', 'Check the Ghost Critic under step 5, then press Render the Short. Changed your mind about a picture? Edit it in step 3 and Stitch again.']
+    : plan.status === 'planned'
+      ? ['Check the plan, then stitch', 'Step 3: change any picture, or write your own direction for a line. If you added directions, press Plan again so they count. Step 4 lists what the lab would drop or cut; you approve each one. Then press Stitch it.']
+      : !hasWords
+        ? ['Start with the words', 'Paste your script in step 2 (or upload a voiceover in step 1). Photos, clips and music are optional; lines without a picture get a generated visual.']
+        : ['Press Plan it', 'Step 1 takes your files, step 2 your script and look. Plan it matches pictures to lines and shows you the result in step 3, where everything can be changed.'];
+  return <Notice tone="ghost" title={`What to do next: ${title}`}>{body}</Notice>;
 }
 
 function PartsStep({plan, setPlan, locked, onNote, onPin}: {plan: EditPlan; setPlan: (p: EditPlan) => void; locked: boolean; onNote: (id: string, note: string) => void; onPin: (id: string, line: number | null) => void}) {

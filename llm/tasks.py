@@ -669,6 +669,11 @@ def split_narration(text: str, *, min_words: int = 8, max_words: int = 20) -> li
 
 
 @tracked("script_visuals")
+def _directions_block(directions: dict[int, str] | None, n: int) -> str:
+    """The user's own notes on what a scene should show (narration stays untouched)."""
+    lines = [f"{i}: {t}" for i, t in sorted((directions or {}).items()) if 0 <= i < n and t.strip()]
+    return ("\nUSER DIRECTIONS (what these scenes should show; follow them when choosing visuals):\n" + "\n".join(lines)) if lines else ""
+
 def script_from_text(
     text: str,
     *,
@@ -680,6 +685,7 @@ def script_from_text(
     provider: Provider | None = None,
     grounding: bool = True,
     on_status: Any = None,
+    directions: dict[int, str] | None = None,
 ) -> dict[str, Any]:
     """Script mode: keep the user's words verbatim for TTS. The model only picks visuals (and a title if empty)."""
     pieces = split_narration(text)
@@ -696,6 +702,7 @@ def script_from_text(
         "Also give cover_text: 2-5 punchy words from the script. Write the title and cover_text in the "
         "same language and script (Latin or Devanagari) as the narration.\n"
         f"SCENES:\n{numbered[:12000]}"
+        f"{_directions_block(directions, len(pieces))}"
         f"{_art_block(style)}"
     )
     picked: dict[int, dict[str, Any]] = {}

@@ -136,13 +136,14 @@ def update(slug: str, body: dict[str, Any] = Body(...)) -> dict[str, Any]:
         # stay so the plan run remembers approved/rejected decisions)
         new.update(status="draft", matches=[], fit={})
     elif (
-        any(k in body for k in ("script_text", "lines", "target_sec", "aspect", "style", "voice"))
+        any(k in body for k in ("script_text", "lines", "target_sec", "aspect", "style", "voice", "directions"))
         and new.get("status") == "built"
     ):
         new["status"] = "planned"  # the stitched script is out of date
     if "lines" in body or "script_text" in body:
         n = len(new.get("lines", []))
         new["pins"] = {k: v for k, v in (new.get("pins") or {}).items() if v < n}
+        new["directions"] = {k: v for k, v in (new.get("directions") or {}).items() if int(k) < n}
     if "pins" in body and new.get("matches"):  # show a pin at once; the next plan run re-matches the rest
         by_asset = {v: k for k, v in new["pins"].items()}
         new["matches"] = [{**m, "asset": by_asset[m["line"]], "source": "pinned", "score": 1.0, "why": "pinned by you"}

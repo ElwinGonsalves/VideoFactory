@@ -105,6 +105,11 @@ def refit(plan: dict[str, Any]) -> dict[str, Any]:
                         credits=any(a.get("attribution_required") for a in used))  # fmt: skip
 
 
+def directions(plan: dict[str, Any]) -> dict[int, str]:
+    """The user's per-line notes ('show a payoff table here'), keyed by line number."""
+    return {int(k): str(v) for k, v in (plan.get("directions") or {}).items() if str(k).isdigit() and str(v).strip()}
+
+
 def _base_script(plan: dict[str, Any], provider: Any) -> dict[str, Any]:
     from llm.tasks import script_from_text
 
@@ -113,7 +118,8 @@ def _base_script(plan: dict[str, Any], provider: Any) -> dict[str, Any]:
     tts = {k: voice[k] for k in ("engine", "voice", "rate") if k in voice} if voice.get("mode") == "tts" else {}
     return script_from_text(text, title=plan["title"], style=plan["style"], aspect=plan["aspect"],
                             mood=(plan.get("music") or {}).get("mood", "documentary"), voice=tts,
-                            provider=provider, grounding=False, on_status=lambda s: print(f"      script: {s}", flush=True))  # fmt: skip
+                            provider=provider, grounding=False, directions=directions(plan),
+                            on_status=lambda s: print(f"      script: {s}", flush=True))  # fmt: skip
 
 
 def run_plan(slug: str, *, use_llm: bool = True, transcribe: bool = True) -> dict[str, Any]:
@@ -157,7 +163,9 @@ def run_plan(slug: str, *, use_llm: bool = True, transcribe: bool = True) -> dic
     plan["base_title"] = base.get("title", plan["title"])
     plan["pins"] = {k: v for k, v in (plan.get("pins") or {}).items() if 0 <= v < len(plan["lines"])}
     print("[4/5] matching assets to lines", flush=True)
-    matches, unmatched, m_notes = match.match(plan["lines"], vis, plan["pins"], order_lock=bool(plan.get("order_lock")),
+    notes_for = directions(plan)  # a direction counts as part of its line when matching assets
+    match_lines = [f"{t} {notes_for[i]}" if i in notes_for else t for i, t in enumerate(plan["lines"])]
+    matches, unmatched, m_notes = match.match(match_lines, vis, plan["pins"], order_lock=bool(plan.get("order_lock")),
                                               provider=provider if use_llm else None)  # fmt: skip
     notes += m_notes
     for m, sc in zip(matches, base["scenes"], strict=True):
