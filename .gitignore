@@ -96,3 +96,7 @@ data/
 # Skill packs not cleared for redistribution (CC BY-NC docs / no LICENSE); recreate: python scripts/install_skills.py
 .agent/skills/lemo-opuscar/
 .agent/skills/skills/
+
+# agent skill packs (re-cloned by scripts/install_skills.py) and design-tool config: dev aids, not needed to run
+.agent/
+.impeccable/
