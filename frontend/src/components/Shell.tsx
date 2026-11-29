@@ -23,10 +23,10 @@ export const NAV: {page: Page; label: string; plain: string; short: string; icon
   {page: 'library', label: "Dracula's Vault", plain: 'Library', short: 'Vault', icon: Castle, blurb: 'Finished videos, ready to ship'},
   {page: 'ideas', label: 'The Séance', plain: 'Ideas', short: 'Séance', icon: Sparkles, blurb: 'Summon ideas and Style DNA'},
   {page: 'batch', label: 'The Horde', plain: 'Batch', short: 'Horde', icon: Sheet, blurb: 'Raise many videos from a sheet'},
-  {page: 'schedule', label: 'Witching Hour', plain: 'Schedule', short: 'Hours', icon: Moon, blurb: 'Overnight uploads'},
   {page: 'edit', label: 'The Stitching Room', plain: 'Edit', short: 'Stitch', icon: Scissors, blurb: 'Cut your own clips to length'},
   {page: 'series', label: 'The Grimoire', plain: 'Series', short: 'Grimoire', icon: BookOpen, blurb: 'Plan a Shorts series'},
   {page: 'assets', label: 'The Boneyard', plain: 'Assets', short: 'Bones', icon: Bone, blurb: 'Licence-safe public media'},
+  {page: 'schedule', label: 'Witching Hour', plain: 'Schedule', short: 'Hours', icon: Moon, blurb: 'Overnight uploads'},
   {page: 'settings', label: 'The Apothecary', plain: 'Settings', short: 'Potions', icon: SlidersHorizontal, blurb: 'Brains, voices, accounts'},
 ];
 const MOBILE_MAIN: Page[] = ['create', 'render', 'library', 'ideas'];
