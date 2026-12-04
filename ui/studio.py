@@ -19,7 +19,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from common import ROOT, STUDIO, read_json
+from common import ROOT, STUDIO, demo, read_json
 
 NODES = ["script", "voice", "music", "render", "qa"]
 NODE_LABELS = {"script": "Script", "voice": "Voice", "music": "Music+SFX", "render": "Render", "qa": "QA"}
@@ -131,7 +131,8 @@ def engines(force: bool = False) -> list[dict[str, Any]]:
     explainroo = ROOT / "engines" / "explainroo"
     manim_v = _pkg_version("manim")
     watch = (
-        next(iter((ROOT / ".agent" / "skills").rglob("watch-video/SKILL.md")), None)
+        # the tracked watchvideo pack ships with the repo; creator-generalist's watch-video comes from install_skills
+        next(iter((ROOT / ".agent" / "skills").rglob("watch*video/**/SKILL.md")), None)
         if (ROOT / ".agent").exists()
         else None
     )
@@ -155,7 +156,9 @@ def engines(force: bool = False) -> list[dict[str, Any]]:
         _engine("watchvideo", "WatchVideo", "Eyes", "Reads reference videos (Style DNA)", bool(watch) and scenedetect,
                 "skill + PySceneDetect" if watch and scenedetect else "skill or scenedetect missing", False),
         _engine("playwright", "Playwright", "Hands", "Cookie uploads to YouTube / IG / TikTok", sau.exists() and chromium,
-                "publisher venv + Chromium" if sau.exists() and chromium else "python scripts/bootstrap.py --publisher" + where, False),
+                "publisher venv + Chromium" if sau.exists() and chromium
+        else "off in the judges' demo (publishing is disabled)" if demo.ENABLED
+        else "python scripts/bootstrap.py --publisher" + where, False),
         _engine("lemo", "Lemo-Opuscar", "Spine graft", "99 code-made film styles (renderer + style direction)", lemo_ok,
                 "cloned + renderer deps" if lemo_ok else "python scripts/bootstrap.py --engines" + where, False),
     ]  # fmt: skip

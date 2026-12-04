@@ -1,11 +1,12 @@
 # Hugging Face Docker Space (CPU). Not built locally: Docker is not installed on the dev machine; see docs/DEPLOY.md.
 FROM python:3.11-slim-bookworm
 
-# ffmpeg + git/curl for the pipeline, cairo/pango for manim, and the shared libraries headless Chromium needs
+# ffmpeg + git/curl for the pipeline, cairo/pango for manim (plus compilers and -dev headers: pycairo and manimpango build from source), and the shared libraries headless Chromium needs
 # (Remotion renders with it; the lemo engine uses Playwright's).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ffmpeg git curl ca-certificates fonts-dejavu \
         libcairo2 libpango-1.0-0 libpangocairo-1.0-0 \
+        build-essential pkg-config libcairo2-dev libpango1.0-dev \
         libnss3 libdbus-1-3 libatk1.0-0 libatk-bridge2.0-0 libasound2 libxrandr2 libxkbcommon0 \
         libxfixes3 libxcomposite1 libxdamage1 libgbm1 libcups2 \
     && rm -rf /var/lib/apt/lists/*
