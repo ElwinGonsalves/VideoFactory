@@ -103,3 +103,13 @@ data/
 !.agent/skills/
 .agent/skills/*
 !.agent/skills/watchvideo/
+
+# hackathon submission material and pitch tooling: kept locally, not needed to run the app
+docs/PITCH_SCRIPT.md
+docs/DEMO_SCRIPT.md
+docs/DEVPOST_DESCRIPTION.md
+docs/UPGRADE_PLAN.md
+docs/UX_AUDIT.md
+scripts/pitch_capture.py
+projects/videofactory-pitch/
+projects/videofactory-pitch-yt/

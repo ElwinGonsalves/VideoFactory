@@ -2,7 +2,7 @@
 
 Open-source credits and licence notes: [CREDITS.md](CREDITS.md).
 
-**Kiroween 2025 entry, category: Frankenstein.** Demo video: YouTube link TBD (not uploaded yet). Hosted app: see the URL and access code in the Devpost form (setup in [docs/DEPLOY.md](docs/DEPLOY.md)). Pitch narration: [docs/PITCH_SCRIPT.md](docs/PITCH_SCRIPT.md).
+**Kiroween 2025 entry, category: Frankenstein.** Demo video: YouTube link TBD (not uploaded yet). Hosted app: see the URL and access code in the Devpost form (setup in [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 Local video and Shorts production with a web UI. Type a topic (or paste reference videos to learn a style from), approve the ideas you like, and get a captioned, music-ducked, -14 LUFS H.264/AAC MP4 at 9:16, 16:9 or 1:1, with a code-rendered thumbnail and AI titles/hashtags, ready to upload (unlisted by default) to YouTube, Instagram or TikTok, now or on a schedule.
 
@@ -62,7 +62,7 @@ video-factory is a creature stitched from independent open-source organs. Each d
 
 ## How Kiro built it
 
-The full story, with the review loop, the parallel lanes and the experiments, is in [docs/HOW_WE_BUILT_IT_WITH_KIRO.md](docs/HOW_WE_BUILT_IT_WITH_KIRO.md). The screen-recording shot list and the pitch narration are in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+The full story, with the review loop, the parallel lanes and the experiments, is in [docs/HOW_WE_BUILT_IT_WITH_KIRO.md](docs/HOW_WE_BUILT_IT_WITH_KIRO.md).
 
 - **Specs**: `.kiro/specs/` has one folder per feature (9 in all), each with requirements, design and tasks: the shared data model, the Stitching Room, the Grimoire, the Boneyard, the Ghost Critic, the series-to-Stitch flow, the haunted effects, the studio UI and the showcase. Every task cites the requirements and acceptance criteria it meets.
 - **Steering**:
@@ -77,7 +77,7 @@ The full story, with the review loop, the parallel lanes and the experiments, is
   - a gate after each spec task;
   - the design detector and the 4-viewport UI audit.
 - **MCP**: our read-only `videofactory` server (`scripts/vf_mcp.py`: Boneyard and data search, series memory, Ghost Critic, asset check, ffprobe) and the handanim whiteboard server. See `.kiro/settings/mcp.example.json`; `bootstrap.py --mcp` writes your local copy.
-- **Design process**: the audit, critique and design-system work are in [docs/UX_AUDIT.md](docs/UX_AUDIT.md), the visual system in [DESIGN.md](DESIGN.md), product context in [PRODUCT.md](PRODUCT.md).
+- **Design process**: the visual system is in [DESIGN.md](DESIGN.md), product context in [PRODUCT.md](PRODUCT.md).
 
 ## What is in here
 
@@ -107,7 +107,7 @@ The full story, with the review loop, the parallel lanes and the experiments, is
 - [BATCH_SHEETS.md](docs/BATCH_SHEETS.md): Excel / CSV / Google Sheets batches
 - [ADDING_STYLES.md](docs/ADDING_STYLES.md): blueprints from reference videos, scene types, transitions, engines, skills
 - [VAULT_SOURCES.md](docs/VAULT_SOURCES.md): the Boneyard's public sources, their terms and rate limits (checked 2026-11-28), the licence gate and how credits are built
-- [UX_AUDIT.md](docs/UX_AUDIT.md) and [DESIGN.md](DESIGN.md): the UI audit, the rebuild's verification, and the visual system
+- [DESIGN.md](DESIGN.md): the visual system
 
 ## Development
 

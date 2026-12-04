@@ -137,8 +137,8 @@ All of them sit behind one licence gate (`common/assets.license_allowed`). Every
 
 ## The pitch video was made by the product
 - 16:9 trailer: slug `videofactory-pitch-yt`, style `news_breakdown`, 1920x1080, h264 + aac, 150.57 s. ffprobe and a full decode were clean (commit 51ae56c).
-- It went in through `POST /api/projects/write` (mode `script`), then `PUT /api/projects/videofactory-pitch-yt`, then `/render`. Clips are app renders and screen captures from `scripts/pitch_capture.py`. The music bed was synthesised with ffmpeg and the voice is Edge-TTS.
-- The MP4 is in `output/`, which is gitignored, so it is not in the repo. Upload it to YouTube yourself. Narration and recipe: [PITCH_SCRIPT.md](PITCH_SCRIPT.md).
+- It went in through `POST /api/projects/write` (mode `script`), then `PUT /api/projects/videofactory-pitch-yt`, then `/render`. Clips are app renders and screen captures of the app. The music bed was synthesised with ffmpeg and the voice is Edge-TTS.
+- The MP4 is in `output/`, which is gitignored, so it is not in the repo. It is the demo video linked from the README.
 - The earlier 58.8 s vertical Short (`videofactory-pitch`) is separate.
 
 ## Numbers

@@ -15,7 +15,6 @@ data/
 output/*
 projects/*
 !projects/concept-001/script.json
-!projects/videofactory-pitch/script.json
 ui/logs/
 frontend/dist
 studio/out
