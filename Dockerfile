@@ -25,5 +25,7 @@ COPY --chown=user . .
 RUN python scripts/bootstrap.py --python --studio --frontend --engines --publisher --music --assets \
     && cd studio && npx remotion browser ensure
 
+# The Space's key is GROQ_API_KEY (Gemini stays in the fallback chain); config/ is not copied, so set it here.
+RUN mkdir -p config && printf '%s' '{"llm": {"provider": "groq"}}' > config/settings.json
 EXPOSE 7860
 CMD [".venv/bin/python", "ui/server.py", "--host", "0.0.0.0", "--port", "7860", "--no-browser"]

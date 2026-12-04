@@ -15,6 +15,25 @@ data/
 output/*
 projects/*
 !projects/concept-001/script.json
+# finished sample videos for the judge demo (the Space repo carries them; GitHub does not)
+!output/why-jack-o-lanterns-used/
+!projects/why-jack-o-lanterns-used/script.json
+!projects/why-jack-o-lanterns-used/qa/
+!output/how-bats-hunt-pitch-black/
+!projects/how-bats-hunt-pitch-black/script.json
+!projects/how-bats-hunt-pitch-black/qa/
+!output/payoff-matrix-101-mapping-choices-2/
+!projects/payoff-matrix-101-mapping-choices-2/script.json
+!projects/payoff-matrix-101-mapping-choices-2/qa/
+!output/bermuda-triangle-facts-vs-myths/
+!projects/bermuda-triangle-facts-vs-myths/script.json
+!projects/bermuda-triangle-facts-vs-myths/qa/
+!output/kya-din-mein-sirf-1/
+!projects/kya-din-mein-sirf-1/script.json
+!projects/kya-din-mein-sirf-1/qa/
+!output/videofactory-pitch-yt/
+!projects/videofactory-pitch-yt/script.json
+!projects/videofactory-pitch-yt/qa/
 ui/logs/
 frontend/dist
 studio/out

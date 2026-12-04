@@ -1,7 +1,7 @@
 import {Brain, FileSpreadsheet, FlaskConical, KeyRound, PlayCircle, Sparkles, Spline} from 'lucide-react';
 import {useEffect, useId, useState} from 'react';
 import {api, type Job, type Onboarding as OnboardingInfo} from '../lib/api';
-import {navigate, useLocalFlag} from '../lib/hooks';
+import {navigate, useDemoMode, useLocalFlag} from '../lib/hooks';
 import {useStudio} from '../lib/studio';
 import {EngineSpine} from './Engines';
 import {Overlay} from './Overlay';
@@ -15,6 +15,7 @@ export function OnboardingModal() {
   const [, setOnboarded] = useLocalFlag('vf-onboarded');
   const [step, setStep] = useState(0);
   const [info, setInfo] = useState<OnboardingInfo | null>(null);
+  const serverDemo = useDemoMode(); // hosted judge demo: keys live on the server and cannot be typed in
   const [key, setKey] = useState('');
   const [saving, setSaving] = useState(false);
   const keyId = useId();
@@ -55,7 +56,10 @@ export function OnboardingModal() {
     setOnboarded(true);
     setOnboardingOpen(false);
     toast('Judge Demo Mode on. Samples are loaded; no API key needed.', 'ok');
-    navigate('library', info?.demo.sample_short ? {item: info.demo.sample_short} : undefined);
+    // An empty vault is a dead end: fall back to the sample project, which renders without a key.
+    if (info?.demo.sample_short) navigate('library', {item: info.demo.sample_short});
+    else if (info?.demo.sample_project) navigate('render', {project: info.demo.sample_project});
+    else navigate('create');
     window.setTimeout(() => haunt('bats'), 180);
   };
 
@@ -98,8 +102,10 @@ export function OnboardingModal() {
               <Brain aria-hidden className="size-5 text-pumpkin" />
               <h3 className="font-semibold">Connect Gemini (free tier)</h3>
             </div>
-            {info?.key_set ? (
-              <Notice tone="volt" title="A Gemini key is already saved">Scripts, ideas and titles will work. You can change it in Settings.</Notice>
+            {serverDemo ? (
+              <Notice tone="volt" title="The brain is already connected">This hosted demo has a language model on the server, so you can write real scripts without a key.</Notice>
+            ) : info?.key_set ? (
+              <Notice tone="volt" title="A key is already saved">Scripts, ideas and titles will work. You can change it in Settings.</Notice>
             ) : (
               <>
                 <Field label="Gemini API key" htmlFor={keyId} hint={<>Free at <a className="text-pumpkin underline underline-offset-4" href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">aistudio.google.com</a>. Stored only in your local <code className="font-mono">.env</code>.</>}>
