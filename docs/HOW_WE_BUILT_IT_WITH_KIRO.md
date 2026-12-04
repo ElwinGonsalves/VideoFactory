@@ -19,7 +19,7 @@ Short, honest answers in the judges' order. The sections below hold the evidence
 4. **Spec-driven development vs vibe coding.** 9 specs with numbered requirements and acceptance criteria, tasks that cite them, and a `spec-task-gate` hook. Designs were edited when code had to differ. Vibe coding was used for quick UI tweaks and small fixes, not for the five features. We have no controlled comparison.
 5. **Steering.** 8 files with three inclusion modes (always, file match, manual). The one that mattered most was `haunt-safety.md`, scoped to `frontend/**`: it keeps a request like "make the effect scarier" inside the flash limit and the off switches. `tech.md` (exact Windows commands, port and one-heavy-run rules) saved the most repeated mistakes.
 6. **MCP.** `scripts/vf_mcp.py` (7 read-only tools) and handanim, configured in `.kiro/settings/mcp.example.json`. The agent could look up series memory, vault records, cold spots and ffprobe output without a server or browser. We tested the server by hand over stdio. Loading it inside the IDE was not verified.
-7. **Property-based testing.** `tests/test_properties.py` (hypothesis, 27 tests across 7 properties): the length fitter never exceeds the limit when the uncut estimate fits and keeps line order; a Cold Spot fix then Undo restores the file byte for byte; the licence gate never admits unknown, ND or unlisted licences; series numbers stay stable; `split_narration` keeps every word. Result: no counterexample found, so PBT caught no bug here. It guards the invariants against future changes.
+7. **Property-based testing.** `tests/test_properties.py` (hypothesis, 27 tests across 5 properties): the length fitter never exceeds the limit when the uncut estimate fits and keeps line order; a Cold Spot fix then Undo restores the file byte for byte; the licence gate never admits unknown, ND or unlisted licences; series numbers stay stable; `split_narration` keeps every word. Result: no counterexample found, so PBT caught no bug here. It guards the invariants against future changes.
 8. **Kiro powers.** None used. There is no powers folder and no `skills-lock.json`. The packs under `.agent/skills/` are third-party agent skills for the app's own agents (installed by `scripts/install_skills.py`), not Kiro powers. Third-party tools used outside Kiro are listed in [CREDITS.md](../CREDITS.md).
 
 **Category.** We recommend **Frankenstein** (9 engines, Lemo-Opuscar, 10 public sources and several LLM providers behind one licence gate and one router). **Costume Contest** is the alternative, for the Halloween UI and its safety switches. One category is entered.
@@ -138,7 +138,7 @@ All of them sit behind one licence gate (`common/assets.license_allowed`). Every
 ## The pitch video was made by the product
 - 16:9 trailer: slug `videofactory-pitch-yt`, style `news_breakdown`, 1920x1080, h264 + aac, 150.57 s. ffprobe and a full decode were clean (commit 51ae56c).
 - It went in through `POST /api/projects/write` (mode `script`), then `PUT /api/projects/videofactory-pitch-yt`, then `/render`. Clips are app renders and screen captures of the app. The music bed was synthesised with ffmpeg and the voice is Edge-TTS.
-- The MP4 is in `output/`, which is gitignored, so it is not in the repo. It is the demo video linked from the README.
+- The MP4 is in `output/`, which is gitignored, so it is not in the repo. It plays in the hosted demo's Library, and it is the basis of the demo video linked from the README.
 - The earlier 58.8 s vertical Short (`videofactory-pitch`) is separate.
 
 ## Numbers

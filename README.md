@@ -1,12 +1,29 @@
-# video-factory
+# VideoFactory
 
-Open-source credits and licence notes: [CREDITS.md](CREDITS.md).
+**A haunted lab that stitches nine video engines into one app that writes, edits, critiques and schedules your Shorts.**
 
-**Kiroween 2025 entry, category: Frankenstein.** Demo video: YouTube link TBD (not uploaded yet). Hosted app: see the URL and access code in the Devpost form (setup in [docs/DEPLOY.md](docs/DEPLOY.md)).
+| | |
+| --- | --- |
+| Hackathon | Kiroween, category **Frankenstein** |
+| Live demo | https://elwing010-videofactory.hf.space (access code in the Devpost form, for judges) |
+| Demo video | YouTube link TBD |
+| How Kiro built it | [docs/HOW_WE_BUILT_IT_WITH_KIRO.md](docs/HOW_WE_BUILT_IT_WITH_KIRO.md) and the [`.kiro/`](.kiro) folder (specs, hooks, steering, MCP) |
+| Licence | MIT ([LICENSE](LICENSE)); third-party credits in [CREDITS.md](CREDITS.md) |
 
-Local video and Shorts production with a web UI. Type a topic (or paste reference videos to learn a style from), approve the ideas you like, and get a captioned, music-ducked, -14 LUFS H.264/AAC MP4 at 9:16, 16:9 or 1:1, with a code-rendered thumbnail and AI titles/hashtags, ready to upload (unlisted by default) to YouTube, Instagram or TikTok, now or on a schedule.
+## Try the live demo
 
-No Pexels and no paid APIs required. Voices come from Edge-TTS (free) or Kokoro (local, GPU), captions from faster-whisper (local, GPU), music from a bundled royalty-free library with Archive.org/Wikimedia fallbacks, sound effects are synthesized locally, footage comes from Wikimedia Commons, Archive.org and NASA (keyless), rendering from Remotion, Manim, handanim or explainroo (local). Writing (ideas, scripts, metadata) uses the Gemini free tier by default, Groq or OpenRouter free models, Ollama for fully offline, or any OpenAI-compatible endpoint; if one fails (bad key, used-up quota) the next one with a key takes over. Uploads use browser cookies via social-auto-upload, or the official APIs once your apps are approved.
+1. Open https://elwing010-videofactory.hf.space directly (the embedded view on huggingface.co does not load the app) and enter the access code.
+2. **Start Judge Demo** opens a finished Short in Dracula's Vault. Six sample videos made by VideoFactory are preloaded.
+3. Write a script from any topic in **The Laboratory**: a language model is connected on the server, no key needed.
+4. Try **The Stitching Room**, **The Boneyard**, **The Grimoire** and the **Ghost Critic** (below).
+
+The demo runs on CPU with publishing off, one render at a time and 6 jobs per hour per visitor, so a render can take several minutes. Hosting setup: [docs/DEPLOY.md](docs/DEPLOY.md).
+
+## What it is
+
+Video and Shorts production with a web UI. Type a topic (or paste reference videos to learn a style from), approve the ideas you like, and get a captioned, music-ducked, -14 LUFS H.264/AAC MP4 at 9:16, 16:9 or 1:1, with a code-rendered thumbnail and AI titles/hashtags, ready to upload (unlisted by default) to YouTube, Instagram or TikTok, now or on a schedule.
+
+No Pexels and no paid APIs required. Voices come from Edge-TTS (free) or Kokoro (local, GPU), captions from faster-whisper (local, GPU), music from a bundled royalty-free library with Archive.org/Wikimedia fallbacks, sound effects are synthesized locally, footage comes from Wikimedia Commons, Archive.org and NASA (keyless), rendering from Remotion, Manim, handanim or explainroo (local). Writing (ideas, scripts, metadata) uses the Gemini or Groq free tiers, OpenRouter free models, Ollama for fully offline, or any OpenAI-compatible endpoint; if one fails (bad key, used-up quota) the next one with a key takes over. Uploads use browser cookies via social-auto-upload, or the official APIs once your apps are approved.
 
 ## Start in under 5 minutes
 
@@ -31,11 +48,17 @@ Checks:
 
 ## The studio
 
-- **Create**: from an idea or your exact script, pick a look from Style Picker cards (real frames from each engine), then render.
-- **Ideas**: brainstorm from a topic, or learn a style's "DNA" from reference videos and approve the pitches you like.
-- **Batch**: drop an Excel/CSV sheet or paste a Google Sheets link; rows are checked before anything renders.
-- **Library**: the video in a 9:16 phone frame, QA frames, fact-check notes, download, publish, metadata.
-- **Schedule**: pre-flight checks, then a staggered builder for an overnight queue.
+- **The Laboratory (Create)**: from an idea or your exact script, pick a look from Style Picker cards (real frames from each engine), then render. "How it's made" sets the engine, captions, transitions and sound effects.
+- **The Séance (Ideas)**: brainstorm from a topic, or learn a style's "DNA" from reference videos and approve the pitches you like.
+- **The Stitching Room (Edit)**: your own clips, photos, music, optional voiceover and script, matched line by line and cut to 60 s or less. Change any line's picture (upload or search free images), write your own direction for a line, and approve or reject each suggested drop or cut.
+- **The Grimoire (Series)**: a Shorts series with memory: a series bible, an episode log, a concept map of prerequisites, a next-episode planner and continuity (recap, teaser, episode numbers). Episodes hand off to Batch or the Stitching Room.
+- **The Boneyard (Assets)**: licence-checked search over public media and datasets (see the module table).
+- **Ghost Critic**: before rendering, marks likely drop-off points (slow hook, long scene, too much text, low motion, pacing dip) with one-click fixes and exact Undo. A rule of thumb, labelled as such, not real viewer data.
+- **The Horde (Batch)**: drop an Excel/CSV sheet or paste a Google Sheets link; rows are checked before anything renders.
+- **Dracula's Vault (Library)**: the video in a phone frame, QA frames, fact-check notes, download, publish, metadata, delete.
+- **Witching Hour (Schedule)**: pre-flight checks, then a staggered builder for an overnight queue.
+- **The Apothecary (Settings)**: keys, voices, platform logins, alerts, spend limit, and the switches for the Halloween effects and jump scares.
+- **Haunted UI**: bats, ghosts you banish with a wand or a spoken spell, lightning and jump scares. At most 3 flashes per second, it follows the system's reduced-motion setting, and everything can be switched off.
 - **Studio Status Pill → Activity Drawer**: what is rendering now (a 5-node stepper: Script → Voice → Music+SFX → Render → QA), what is scheduled next, and recent results with Open in Library / Retry.
 - **Stitched Engines**: live health of every engine in the pipeline.
 
@@ -47,7 +70,7 @@ video-factory is a creature stitched from independent open-source organs. Each d
 
 | Organ | Engine | Job |
 | --- | --- | --- |
-| Brain | Gemini free tier / Ollama / OpenAI-compatible | Ideas, scripts, titles, reading reference frames |
+| Brain | Groq / Gemini free tiers, OpenRouter, Ollama, OpenAI-compatible (fallback chain) | Ideas, scripts, titles, reading reference frames |
 | Voice box | Edge-TTS or Kokoro | Narration |
 | Ears | faster-whisper | Word-level captions (audio is the master clock) |
 | Heart | FFmpeg | Music ducking, SFX, -14 LUFS, H.264 encode |

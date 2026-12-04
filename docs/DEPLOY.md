@@ -1,7 +1,7 @@
 # Deploying the judge demo
 
 Limits below were checked on 2026-11-29 against the linked official pages. Terms change, so re-check before you rely on them.
-The Dockerfile was **not built locally** (Docker is not installed on the dev machine). It was checked statically: every `COPY` source exists, every `bootstrap.py` flag exists, and the port matches `app_port`. `hadolint` was not available. The first build on Hugging Face is the real test.
+**Live:** https://elwing010-videofactory.hf.space (Space `ElwinG010/VideoFactory`, Docker SDK, CPU Basic). The image is built by Hugging Face from this repo's `Dockerfile`; Docker is not needed locally. Server packages are pinned in `requirements.txt` because an unpinned FastAPI with a newer `opentelemetry-api` crashed every request on the first build.
 
 ## 1. What judges get
 
