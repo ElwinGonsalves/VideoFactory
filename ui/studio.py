@@ -13,8 +13,10 @@ from __future__ import annotations
 import importlib.metadata
 import importlib.util
 import json
+import os
 import re
 import shutil
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -138,7 +140,12 @@ def engines(force: bool = False) -> list[dict[str, Any]]:
     )
     scenedetect = importlib.util.find_spec("scenedetect") is not None
     sau = ROOT / "publisher" / "social-auto-upload" / ".venv"
-    pw_dir = Path.home() / "AppData" / "Local" / "ms-playwright"
+    pw_dir = Path(  # Playwright's default browser cache per OS
+        os.environ.get("PLAYWRIGHT_BROWSERS_PATH")
+        or {"win32": Path.home() / "AppData" / "Local", "darwin": Path.home() / "Library" / "Caches"}.get(
+            sys.platform, Path.home() / ".cache"
+        ) / "ms-playwright"
+    )
     chromium = any(pw_dir.glob("chromium*")) if pw_dir.exists() else False
     from engines import lemo_opuscar_engine
 

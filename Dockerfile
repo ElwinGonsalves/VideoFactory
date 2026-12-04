@@ -21,8 +21,8 @@ ENV HOME=/home/user PATH=/home/user/app/.venv/bin:/home/user/.local/bin:$PATH PY
 WORKDIR /home/user/app
 COPY --chown=user . .
 
-# No --gpu (CPU Space) and no --publisher (publishing is off in the demo).
-RUN python scripts/bootstrap.py --python --studio --frontend --engines --music --assets \
+# No --gpu (CPU Space). --publisher installs the uploader so the engine is present; demo mode still blocks publishing.
+RUN python scripts/bootstrap.py --python --studio --frontend --engines --publisher --music --assets \
     && cd studio && npx remotion browser ensure
 
 EXPOSE 7860
