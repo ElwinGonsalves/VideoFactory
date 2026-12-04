@@ -6,7 +6,7 @@
 | --- | --- |
 | Hackathon | Kiroween, category **Frankenstein** |
 | Live demo | https://elwing010-videofactory.hf.space (access code in the Devpost form, for judges) |
-| Demo video | YouTube link TBD |
+| Demo video | https://www.youtube.com/watch?v=ikG0_0AGQUc |
 | How Kiro built it | [docs/HOW_WE_BUILT_IT_WITH_KIRO.md](docs/HOW_WE_BUILT_IT_WITH_KIRO.md) and the [`.kiro/`](.kiro) folder (specs, hooks, steering, MCP) |
 | Licence | MIT ([LICENSE](LICENSE)); third-party credits in [CREDITS.md](CREDITS.md) |
 
